@@ -693,6 +693,8 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
 
                 } else if (intent?.action == AirPodsNotifications.AIRPODS_DISCONNECTED) {
                     device = null
+                    // An old ear-detection pause must not auto-play on the next connection.
+                    MediaController.iPausedTheMedia = false
 //                    isConnectedLocally = false
                     popupShown = false
                     updateNotificationContent(false)
@@ -914,7 +916,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
 
                 if (conversationAwarenessNotification.status == 1.toByte() || conversationAwarenessNotification.status == 2.toByte()) {
                     MediaController.startSpeaking()
-                } else if (conversationAwarenessNotification.status == 6.toByte() ||conversationAwarenessNotification.status == 8.toByte() || conversationAwarenessNotification.status == 9.toByte()) {
+                } else if (conversationAwarenessNotification.status == 3.toByte() || conversationAwarenessNotification.status == 6.toByte() || conversationAwarenessNotification.status == 8.toByte() || conversationAwarenessNotification.status == 9.toByte()) {
                     MediaController.stopSpeaking()
                 }
 
@@ -3093,7 +3095,8 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
 
         if (config.deviceName != name) {
             config.deviceName = name
-            device?.alias = name
+            // Throws SecurityException on unrooted phones without a companion association.
+            runCatching { device?.alias = name }
             sharedPreferences.edit { putString("name", name) }
         }
 

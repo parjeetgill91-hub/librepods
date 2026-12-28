@@ -180,9 +180,16 @@ class AirPodsNotifications {
             caseLevel: Int,
             caseCharging: Boolean
         ) {
-            first = Battery(BatteryComponent.LEFT, leftLevel, if (leftCharging) BatteryStatus.CHARGING else BatteryStatus.NOT_CHARGING)
-            second = Battery(BatteryComponent.RIGHT, rightLevel, if (rightCharging) BatteryStatus.CHARGING else BatteryStatus.NOT_CHARGING)
-            case = Battery(BatteryComponent.CASE, caseLevel, if (caseCharging) BatteryStatus.CHARGING else BatteryStatus.NOT_CHARGING)
+            first = safeBattery(BatteryComponent.LEFT, leftLevel, if (leftCharging) BatteryStatus.CHARGING else BatteryStatus.NOT_CHARGING)
+            second = safeBattery(BatteryComponent.RIGHT, rightLevel, if (rightCharging) BatteryStatus.CHARGING else BatteryStatus.NOT_CHARGING)
+            case = safeBattery(BatteryComponent.CASE, caseLevel, if (caseCharging) BatteryStatus.CHARGING else BatteryStatus.NOT_CHARGING)
+        }
+
+        // 127 (or anything outside 0..100) means "unknown": keep the last real level.
+        private fun safeBattery(component: Int, level: Int, status: Int): Battery {
+            if (level in 0..100) return Battery(component, level, status)
+            val last = listOf(first, second, case).find { it.component == component }?.level ?: 0
+            return Battery(component, last, BatteryStatus.DISCONNECTED)
         }
 
         fun setBattery(data: ByteArray) {
@@ -205,13 +212,13 @@ class AirPodsNotifications {
 //                Battery(data[17].toInt(), data[19].toInt(), data[20].toInt())
 //            }
 //            sometimes it shows battery as -1%, just skip all that and set it normally
-            first = Battery(
+            first = safeBattery(
                 data[7].toInt(), data[9].toInt(), data[10].toInt()
             )
-            second = Battery(
+            second = safeBattery(
                 data[12].toInt(), data[14].toInt(), data[15].toInt()
             )
-            case = Battery(
+            case = safeBattery(
                 data[17].toInt(), data[19].toInt(), data[20].toInt()
             )
         }

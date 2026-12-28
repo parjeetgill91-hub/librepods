@@ -922,13 +922,14 @@ class AACPManager {
         selfMacAddress: String, targetMacAddress: String, streamingState: Boolean = true
     ): ByteArray {
         val opcode = byteArrayOf(Opcodes.SMART_ROUTING, 0x00)
-        val buffer = ByteBuffer.allocate(138)
+        val extra = if (streamingState) 1 else 0 // "YES" is one byte longer than "NO"
+        val buffer = ByteBuffer.allocate(138 + extra)
         buffer.put(
             targetMacAddress.split(":").map { it.toInt(16).toByte() }.toByteArray().reversedArray()
         )
         buffer.put(
             byteArrayOf(
-                0x82.toByte(), // related to the length
+                (0x82 + extra).toByte(), // payload length
                 0x00
             )
         )
@@ -938,7 +939,7 @@ class AACPManager {
         buffer.put("com.google.ios.youtube".toByteArray()) // package name, hardcoding for now, aforementioned reason
         buffer.put(byteArrayOf(0x52)) // 'R'
         buffer.put("HostStreamingState".toByteArray())
-        buffer.put(byteArrayOf(0x42)) // 'B'
+        buffer.put(byteArrayOf((0x42 + extra).toByte())) // OPACK string length tag
         buffer.put((if (streamingState) "YES" else "NO").toByteArray()) // streaming state
         buffer.put(0x49) // 'I'
         buffer.put("btAddress".toByteArray()) // self MAC

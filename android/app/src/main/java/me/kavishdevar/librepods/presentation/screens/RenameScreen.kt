@@ -20,6 +20,12 @@
 
 package me.kavishdevar.librepods.presentation.screens
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.Button
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -42,7 +48,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
-import androidx.core.content.edit
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import me.kavishdevar.librepods.presentation.components.StyledInputField
 import me.kavishdevar.librepods.presentation.theme.DesignSystem
@@ -78,15 +83,24 @@ fun RenameScreen(viewModel: AirPodsViewModel) {
         val name = sharedPreferences.getString("name", "")?: ""
         val textFieldState = rememberTextFieldState(initialText = name)
 
-        LaunchedEffect(textFieldState.text) {
-            sharedPreferences.edit {putString("name", textFieldState.text as String?)}
-            viewModel.setName(textFieldState.text.toString())
-        }
-
         StyledInputField(
             textFieldState,
             focusRequester
         )
+
+        var savedName by remember { mutableStateOf(name) }
+        val newName = textFieldState.text.toString().trim()
+        Button(
+            onClick = {
+                viewModel.setName(newName)
+                savedName = newName
+                keyboardController?.hide()
+            },
+            enabled = newName.isNotEmpty() && newName != savedName,
+            modifier = Modifier.fillMaxWidth().padding(16.dp)
+        ) {
+            Text("Save")
+        }
 
         Spacer(modifier = Modifier.height(bottomPadding))
 

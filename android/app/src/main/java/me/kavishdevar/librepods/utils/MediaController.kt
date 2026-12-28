@@ -35,6 +35,8 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 
 object MediaController {
     private var initialVolume: Int? = null
+    private var restoringVolume = false
+    @Volatile private var volumeGeneration = 0
     private lateinit var audioManager: AudioManager
     var iPausedTheMedia = false
     var userPlayedTheMedia = false
@@ -314,8 +316,10 @@ object MediaController {
     fun startSpeaking() {
         Log.d("MediaController", "Starting speaking max vol: ${audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)}, current vol: ${audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)}, conversationAwarenessVolume: $conversationAwarenessVolume, relativeVolume: $relativeVolume")
 
-        if (initialVolume == null) {
-            initialVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+        // Re-duck if speech restarts mid-restore, but keep the ORIGINAL volume.
+        if (initialVolume == null || restoringVolume) {
+            restoringVolume = false
+            if (initialVolume == null) initialVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
             Log.d("MediaController", "Initial Volume: $initialVolume")
             val targetVolume = if (relativeVolume) {
                 (initialVolume!! * conversationAwarenessVolume / 100)
@@ -324,7 +328,7 @@ object MediaController {
             } else {
                 initialVolume!!
             }
-            smoothVolumeTransition(initialVolume!!, targetVolume)
+            smoothVolumeTransition(audioManager.getStreamVolume(AudioManager.STREAM_MUSIC), targetVolume)
             if (conversationAwarenessPauseMusic) {
                 sendPause(force = true)
             }
@@ -335,16 +339,21 @@ object MediaController {
     @Synchronized
     fun stopSpeaking() {
         Log.d("MediaController", "Stopping speaking, initialVolume: $initialVolume")
-        if (initialVolume != null) {
-            smoothVolumeTransition(audioManager.getStreamVolume(AudioManager.STREAM_MUSIC), initialVolume!!)
+        if (initialVolume != null && !restoringVolume) {
+            restoringVolume = true
+            smoothVolumeTransition(audioManager.getStreamVolume(AudioManager.STREAM_MUSIC), initialVolume!!) {
+                initialVolume = null
+                restoringVolume = false
+            }
             if (conversationAwarenessPauseMusic) {
                 sendPlay()
             }
-            initialVolume = null
         }
     }
 
-    private fun smoothVolumeTransition(fromVolume: Int, toVolume: Int) {
+    private fun smoothVolumeTransition(fromVolume: Int, toVolume: Int, onDone: () -> Unit = {}) {
+        // A newer transition cancels the older one, so two ramps never fight.
+        val generation = ++volumeGeneration
         Log.d("MediaController", "Smooth volume transition from $fromVolume to $toVolume")
         val step = if (fromVolume < toVolume) 1 else -1
         val delay = 50L
@@ -352,10 +361,13 @@ object MediaController {
 
         handler.post(object : Runnable {
             override fun run() {
+                if (generation != volumeGeneration) return
                 if (currentVolume != toVolume) {
                     currentVolume += step
                     audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, currentVolume, 0)
                     handler.postDelayed(this, delay)
+                } else {
+                    onDone()
                 }
             }
         })
