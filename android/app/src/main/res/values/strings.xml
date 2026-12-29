@@ -32,6 +32,8 @@
     <string name="volume_control">Volume Control</string>
     <string name="volume_control_description">Adjust the volume by swiping up or down on the sensor located on the AirPods Pro stem.</string>
     <string name="airpods_not_connected">AirPods not connected</string>
+    <string name="airpods_pairing_instructions">Put your AirPods in pairing mode, then select them from your phone’s Bluetooth device list.</string>
+    <string name="open_bluetooth_settings">Open Bluetooth settings</string>
     <string name="airpods_not_connected_description">Please connect your AirPods to access settings.</string>
     <string name="back">Back</string>
     <string name="customizations">Customizations</string>
@@ -180,7 +182,7 @@
     <string name="must_be_32_hex_chars">Must be exactly 32 hex characters</string>
     <string name="error_converting_hex">Error converting hex:</string>
     <string name="found_offset_restart_bluetooth">Please restart the Bluetooth process</string>
-    <string name="digital_assistant">Digital Assistant</string>
+    <string name="digital_assistant">Android voice assistant</string>
     <string name="on">On</string>
     <string name="camera_remote">Camera Remote</string>
     <string name="camera_control">Camera Control</string>
@@ -262,7 +264,7 @@
     <string name="free_features">Free features</string>
     <string name="advanced_features">Advanced features</string>
     <string name="digital_assistant_on_long_press">Digital Assistant on Long Press</string>
-    <string name="digital_assistant_on_long_press_description">Invoke Digital Assistant when long pressing the AirPods Pro stem.</string>
+    <string name="digital_assistant_on_long_press_description">Open your Android phone’s voice assistant when you press and hold the AirPods stem.</string>
     <string name="customizations_unavailable">Customizations unavailable. Connect your AirPods at least once to access.</string>
     <string name="xposed_available">Xposed available</string>
     <string name="app_enabled_in_xposed">App enabled in Xposed</string>
@@ -304,3 +306,4 @@
     <string name="eq_mid">Mid</string>
     <string name="eq_high">High</string>
 </resources>
+
