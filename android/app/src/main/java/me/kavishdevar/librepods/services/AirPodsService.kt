@@ -1214,10 +1214,23 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
             StemAction.NEXT_TRACK -> MediaController.sendNextTrack()
             StemAction.DIGITAL_ASSISTANT -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    val intent = Intent(Intent.ACTION_VOICE_COMMAND).apply {
+                    val voiceCommandIntent = Intent(Intent.ACTION_VOICE_COMMAND).apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
-                    startActivity(intent)
+                    val assistIntent = Intent(Intent.ACTION_ASSIST).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    try {
+                        startActivity(voiceCommandIntent)
+                    } catch (error: android.content.ActivityNotFoundException) {
+                        try {
+                            startActivity(assistIntent)
+                        } catch (fallbackError: android.content.ActivityNotFoundException) {
+                            Log.w("AirPodsParser", "No Android voice assistant is available", fallbackError)
+                        }
+                    } catch (error: SecurityException) {
+                        Log.w("AirPodsParser", "Android voice assistant launch was blocked", error)
+                    }
                 } else {
                     Log.w(
                         "AirPodsParser",
@@ -3243,3 +3256,4 @@ fun getNextMode(currentMode: Int, configByte: Int, offmodeEnabled: Boolean): Int
 
     return enabledModes[nextIndex]
 }
+
