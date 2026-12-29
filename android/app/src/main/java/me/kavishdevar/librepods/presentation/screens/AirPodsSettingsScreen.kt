@@ -432,19 +432,6 @@ fun AirPodsSettingsScreen(
                 )
             }
 
-//                if (capabilities.contains(Capability.STEM_CONFIG) && !BuildConfig.PLAY_BUILD) {
-//                    item(key = "spacer_camera") { Spacer(modifier = Modifier.height(16.dp)) }
-//                    item(key = "camera_control") {
-//                        StyledListItem(
-//                            to = "camera_control",
-//                            name = stringResource(R.string.camera_remote),
-//                            descriptionRes = stringResource(R.string.camera_control_description),
-//                            titleRes = stringResource(R.string.camera_control),
-//                            navController = navController
-//                        )
-//                    }
-//                }
-
             item(key = "upgrade_button") {
                 if (!state.isPremium) {
                     Spacer(modifier = Modifier.height(28.dp))
@@ -637,9 +624,6 @@ fun AirPodsSettingsScreen(
                     )
                 }
             }
-
-//                item(key = "spacer_debug") { Spacer(modifier = Modifier.height(16.dp)) }
-//                item(key = "debug") { StyledListItem("debug", "Debug", navController) }
 
             item(key = "bottom_padding") { Spacer(modifier = Modifier.height(bottomPadding)) }
         }

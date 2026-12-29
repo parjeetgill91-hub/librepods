@@ -44,7 +44,6 @@ sealed interface Screen: NavKey {
     data object AdaptiveStrength: Screen
 
 //    @Serializable
-//    data object CameraControl: Screen
 
     @Serializable
     data object OpenSourceLicenses: Screen

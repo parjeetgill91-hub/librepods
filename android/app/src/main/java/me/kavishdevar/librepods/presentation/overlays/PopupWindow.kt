@@ -156,12 +156,17 @@ class PopupWindow(
                 val screenHeight = displayMetrics.heightPixels
 
                 mView.translationY = screenHeight.toFloat()
-                mView.alpha = 1f
+                mView.scaleX = 0.97f
+                mView.scaleY = 0.97f
+                mView.alpha = 0f
 
                 val translationY = PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, screenHeight.toFloat(), 0f)
+                val scaleX = PropertyValuesHolder.ofFloat(View.SCALE_X, 0.97f, 1f)
+                val scaleY = PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.97f, 1f)
+                val alpha = PropertyValuesHolder.ofFloat(View.ALPHA, 0f, 1f)
 
-                ObjectAnimator.ofPropertyValuesHolder(mView, translationY).apply {
-                    duration = 500
+                ObjectAnimator.ofPropertyValuesHolder(mView, translationY, scaleX, scaleY, alpha).apply {
+                    duration = 420
                     interpolator = DecelerateInterpolator()
                     start()
                 }
@@ -261,8 +266,14 @@ class PopupWindow(
             val vid = mView.findViewById<VideoView>(R.id.video)
             vid.stopPlayback()
 
-            ObjectAnimator.ofFloat(mView, "translationY", mView.height.toFloat()).apply {
-                duration = 500
+            ObjectAnimator.ofPropertyValuesHolder(
+                mView,
+                PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, mView.height.toFloat()),
+                PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 0.97f),
+                PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 0.97f),
+                PropertyValuesHolder.ofFloat(View.ALPHA, 1f, 0f)
+            ).apply {
+                duration = 360
                 interpolator = AccelerateInterpolator()
                 addListener(object : AnimatorListenerAdapter() {
                     override fun onAnimationEnd(animation: Animator) {
