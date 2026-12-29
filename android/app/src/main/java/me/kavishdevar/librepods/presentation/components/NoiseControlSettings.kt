@@ -53,6 +53,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -62,9 +63,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -90,40 +90,46 @@ fun NoiseControlSettings(
     noiseControlModeValue: Int,
     onNoiseControlModeChanged: (Int) -> Unit
 ) {
+    val offIcon = painterResource(R.drawable.noise_cancellation)
+    val transparencyIcon = painterResource(R.drawable.transparency)
+    val adaptiveIcon = painterResource(R.drawable.adaptive)
+
     when (LocalDesignSystem.current) {
         DesignSystem.Material -> {
-            val options = buildList {
-                if (showOffListeningMode) {
+            val options = remember(showOffListeningMode) {
+                buildList {
+                    if (showOffListeningMode) {
+                        add(
+                            Triple(
+                                NoiseControlMode.OFF,
+                                R.string.off,
+                                R.drawable.noise_cancellation
+                            )
+                        )
+                    }
+
                     add(
                         Triple(
-                            NoiseControlMode.OFF,
-                            R.string.off,
+                            NoiseControlMode.TRANSPARENCY,
+                            R.string.transparency,
+                            R.drawable.transparency
+                        )
+                    )
+                    add(
+                        Triple(
+                            NoiseControlMode.ADAPTIVE,
+                            R.string.adaptive,
+                            R.drawable.adaptive
+                        )
+                    )
+                    add(
+                        Triple(
+                            NoiseControlMode.NOISE_CANCELLATION,
+                            R.string.noise_cancellation,
                             R.drawable.noise_cancellation
                         )
                     )
                 }
-
-                add(
-                    Triple(
-                        NoiseControlMode.TRANSPARENCY,
-                        R.string.transparency,
-                        R.drawable.transparency
-                    )
-                )
-                add(
-                    Triple(
-                        NoiseControlMode.ADAPTIVE,
-                        R.string.adaptive,
-                        R.drawable.adaptive
-                    )
-                )
-                add(
-                    Triple(
-                        NoiseControlMode.NOISE_CANCELLATION,
-                        R.string.noise_cancellation,
-                        R.drawable.noise_cancellation
-                    )
-                )
             }
 
             val selectedMode = NoiseControlMode.entries[(noiseControlModeValue - 1).coerceIn(0, NoiseControlMode.entries.lastIndex)]
@@ -145,6 +151,11 @@ fun NoiseControlSettings(
                     horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                 ) {
                     options.forEachIndexed { index, (mode, labelRes, iconRes) ->
+                        val icon = when (iconRes) {
+                            R.drawable.transparency -> transparencyIcon
+                            R.drawable.adaptive -> adaptiveIcon
+                            else -> offIcon
+                        }
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -167,7 +178,7 @@ fun NoiseControlSettings(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Icon(
-                                    bitmap = ImageBitmap.imageResource(iconRes),
+                                    painter = icon,
                                     contentDescription = null,
                                     modifier = Modifier.size(42.dp)
                                 )
@@ -193,7 +204,10 @@ fun NoiseControlSettings(
             val textColorSelected = if (isDarkTheme) Color.White else Color.Black
             val selectedBackground = if (isDarkTheme) Color(0xBF5C5A5F) else Color(0xFFFFFFFF)
 
-            val noiseControlMode = remember { mutableStateOf(NoiseControlMode.OFF) }
+            val index = (noiseControlModeValue - 1).coerceIn(0, NoiseControlMode.entries.lastIndex)
+            val noiseControlMode = remember(noiseControlModeValue) {
+                mutableStateOf(NoiseControlMode.entries[index])
+            }
 
             val d1a = remember { mutableFloatStateOf(0f) }
             val d2a = remember { mutableFloatStateOf(0f) }
@@ -239,10 +253,11 @@ fun NoiseControlSettings(
             }
 
 
-            val index = (noiseControlModeValue - 1).coerceIn(0, NoiseControlMode.entries.size - 1)
-            noiseControlMode.value = NoiseControlMode.entries[index]
-
-            onModeSelected(noiseControlMode.value, received = true)
+            LaunchedEffect(noiseControlModeValue, showOffListeningMode) {
+                val currentIndex =
+                    (noiseControlModeValue - 1).coerceIn(0, NoiseControlMode.entries.lastIndex)
+                onModeSelected(NoiseControlMode.entries[currentIndex], received = true)
+            }
 
             Box(
                 modifier = Modifier
@@ -280,8 +295,8 @@ fun NoiseControlSettings(
                 }
 
                 val animationSpec: AnimationSpec<Float> = SpringSpec(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessMediumLow,
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMedium,
                     visibilityThreshold = 0.01f
                 )
 
@@ -314,7 +329,7 @@ fun NoiseControlSettings(
                         ) {
                             if (showOffListeningMode) {
                                 NoiseControlButton(
-                                    icon = ImageBitmap.imageResource(R.drawable.noise_cancellation),
+                                    icon = offIcon,
                                     onClick = { onModeSelected(NoiseControlMode.OFF) },
                                     textColor = if (noiseControlMode.value == NoiseControlMode.OFF) textColorSelected else textColor,
                                     modifier = Modifier.weight(1f),
@@ -329,7 +344,7 @@ fun NoiseControlSettings(
                                 )
                             }
                             NoiseControlButton(
-                                icon = ImageBitmap.imageResource(R.drawable.transparency),
+                                icon = transparencyIcon,
                                 onClick = { onModeSelected(NoiseControlMode.TRANSPARENCY) },
                                 textColor = if (noiseControlMode.value == NoiseControlMode.TRANSPARENCY) textColorSelected else textColor,
                                 modifier = Modifier.weight(1f),
@@ -343,7 +358,7 @@ fun NoiseControlSettings(
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
                             )
                             NoiseControlButton(
-                                icon = ImageBitmap.imageResource(R.drawable.adaptive),
+                                icon = adaptiveIcon,
                                 onClick = { onModeSelected(NoiseControlMode.ADAPTIVE) },
                                 textColor = if (noiseControlMode.value == NoiseControlMode.ADAPTIVE) textColorSelected else textColor,
                                 modifier = Modifier.weight(1f),
@@ -357,7 +372,7 @@ fun NoiseControlSettings(
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
                             )
                             NoiseControlButton(
-                                icon = ImageBitmap.imageResource(R.drawable.noise_cancellation),
+                                icon = offIcon,
                                 onClick = { onModeSelected(NoiseControlMode.NOISE_CANCELLATION) },
                                 textColor = if (noiseControlMode.value == NoiseControlMode.NOISE_CANCELLATION) textColorSelected else textColor,
                                 modifier = Modifier.weight(1f),
@@ -411,7 +426,7 @@ fun NoiseControlSettings(
                         ) {
                             if (showOffListeningMode) {
                                 NoiseControlButton(
-                                    icon = ImageBitmap.imageResource(R.drawable.noise_cancellation),
+                                    icon = offIcon,
                                     onClick = { onModeSelected(NoiseControlMode.OFF) },
                                     textColor = if (noiseControlMode.value == NoiseControlMode.OFF) textColorSelected else textColor,
                                     modifier = Modifier.weight(1f),
@@ -426,7 +441,7 @@ fun NoiseControlSettings(
                                 )
                             }
                             NoiseControlButton(
-                                icon = ImageBitmap.imageResource(R.drawable.transparency),
+                                icon = transparencyIcon,
                                 onClick = { onModeSelected(NoiseControlMode.TRANSPARENCY) },
                                 textColor = if (noiseControlMode.value == NoiseControlMode.TRANSPARENCY) textColorSelected else textColor,
                                 modifier = Modifier.weight(1f),
@@ -440,7 +455,7 @@ fun NoiseControlSettings(
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
                             )
                             NoiseControlButton(
-                                icon = ImageBitmap.imageResource(R.drawable.adaptive),
+                                icon = adaptiveIcon,
                                 onClick = { onModeSelected(NoiseControlMode.ADAPTIVE) },
                                 textColor = if (noiseControlMode.value == NoiseControlMode.ADAPTIVE) textColorSelected else textColor,
                                 modifier = Modifier.weight(1f),
@@ -454,7 +469,7 @@ fun NoiseControlSettings(
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
                             )
                             NoiseControlButton(
-                                icon = ImageBitmap.imageResource(R.drawable.noise_cancellation),
+                                icon = offIcon,
                                 onClick = { onModeSelected(NoiseControlMode.NOISE_CANCELLATION) },
                                 textColor = if (noiseControlMode.value == NoiseControlMode.NOISE_CANCELLATION) textColorSelected else textColor,
                                 modifier = Modifier.weight(1f),

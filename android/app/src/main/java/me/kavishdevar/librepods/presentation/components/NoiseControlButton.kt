@@ -31,15 +31,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import me.kavishdevar.librepods.R
 
 @Composable
 fun NoiseControlButton(
-    icon: ImageBitmap,
+    icon: Painter,
     onClick: () -> Unit,
     textColor: Color,
     modifier: Modifier = Modifier,
@@ -58,7 +58,7 @@ fun NoiseControlButton(
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
-            bitmap = icon,
+            painter = icon,
             contentDescription = null,
             tint = textColor,
             modifier = Modifier.size(40.dp)
@@ -70,7 +70,7 @@ fun NoiseControlButton(
 @Composable
 fun NoiseControlButtonPreview() {
     NoiseControlButton(
-        icon = ImageBitmap.imageResource(R.drawable.noise_cancellation),
+        icon = painterResource(R.drawable.noise_cancellation),
         onClick = {},
         textColor = Color.White,
     )
