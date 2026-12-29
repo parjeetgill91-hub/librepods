@@ -37,7 +37,8 @@ data class AppSettingsUiState(
     val showBottomSheetPopup: Boolean = true,
     val showIslandPopup: Boolean = true,
     val timeUntilFOSSPremiumExpiry: Long = 0L,
-    val m3eEnabled: Boolean = false
+    val m3eEnabled: Boolean = false,
+    val accentColorIndex: Int = 0
 )
 
 class AppSettingsViewModel(application: Application) : AndroidViewModel(application) {
@@ -152,7 +153,8 @@ class AppSettingsViewModel(application: Application) : AndroidViewModel(applicat
                 connectionSuccessful = sharedPreferences.getBoolean("connection_successful", false),
                 showBottomSheetPopup = sharedPreferences.getBoolean("show_bottom_sheet_popup", true),
                 showIslandPopup = sharedPreferences.getBoolean("show_island_popup", true),
-                m3eEnabled = sharedPreferences.getBoolean("m3e_enabled", true)
+                m3eEnabled = sharedPreferences.getBoolean("m3e_enabled", true),
+                accentColorIndex = sharedPreferences.getInt("accent_color_index", 0).coerceIn(0, 5)
             )
         }
     }
@@ -251,6 +253,12 @@ class AppSettingsViewModel(application: Application) : AndroidViewModel(applicat
     fun setShowIslandPopup(enabled: Boolean) {
         sharedPreferences.edit { putBoolean("show_island_popup", enabled) }
         _uiState.update { it.copy(showIslandPopup = enabled) }
+    }
+
+    fun setAccentColorIndex(index: Int) {
+        val safeIndex = index.coerceIn(0, 5)
+        sharedPreferences.edit { putInt("accent_color_index", safeIndex) }
+        _uiState.update { it.copy(accentColorIndex = safeIndex) }
     }
 
     fun setm3eEnabled(enabled: Boolean) {
