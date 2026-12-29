@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -58,6 +59,9 @@ fun BatteryView(
     budsRes: Int,
     caseRes: Int
 ) {
+    val budsBitmap = remember(budsRes) { ImageBitmap.imageResource(budsRes) }
+    val caseBitmap = remember(caseRes) { ImageBitmap.imageResource(caseRes) }
+
     val left = batteryList.find { it.component == BatteryComponent.LEFT }
     val right = batteryList.find { it.component == BatteryComponent.RIGHT }
     val case = batteryList.find { it.component == BatteryComponent.CASE }
@@ -93,7 +97,7 @@ fun BatteryView(
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
-                        bitmap = ImageBitmap.imageResource(budsRes),
+                        bitmap = budsBitmap,
                         contentDescription = stringResource(R.string.buds),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -151,7 +155,7 @@ fun BatteryView(
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
-                        bitmap = ImageBitmap.imageResource(caseRes),
+                        bitmap = caseBitmap,
                         contentDescription = stringResource(R.string.case_alt),
                         modifier = Modifier.fillMaxWidth()
                     )

@@ -40,6 +40,7 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Context
+import android.content.res.ColorStateList
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
@@ -68,6 +69,7 @@ import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
 import androidx.core.content.edit
 import kotlinx.coroutines.CoroutineScope
@@ -106,6 +108,7 @@ import me.kavishdevar.librepods.presentation.overlays.IslandWindow
 import me.kavishdevar.librepods.presentation.overlays.PopupWindow
 import me.kavishdevar.librepods.presentation.widgets.BatteryWidget
 import me.kavishdevar.librepods.presentation.widgets.NoiseControlWidget
+import me.kavishdevar.librepods.presentation.theme.LibrePodsAccentColors
 import me.kavishdevar.librepods.utils.GestureDetector
 import me.kavishdevar.librepods.utils.HeadTracking
 import me.kavishdevar.librepods.utils.MediaController
@@ -1480,6 +1483,10 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
                 widgetMobileBatteryEnabled = config.showPhoneBatteryInWidget
                 updateBattery()
             }
+            "accent_color_index" -> {
+                updateBatteryWidget()
+                updateNoiseControlWidget()
+            }
 
             "relative_conversation_awareness_volume" -> config.relativeConversationAwarenessVolume =
                 preferences.getBoolean(key, true)
@@ -1902,6 +1909,11 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         val widgetIds = appWidgetManager.getAppWidgetIds(componentName)
 
         val remoteViews = RemoteViews(packageName, R.layout.battery_widget).also { it ->
+            val accent = LibrePodsAccentColors
+                .getOrElse(sharedPreferences.getInt("accent_color_index", 0)) { LibrePodsAccentColors.first() }
+                .toArgb()
+            listOf(R.id.left_battery_progress, R.id.right_battery_progress, R.id.case_battery_progress, R.id.phone_battery_progress)
+                .forEach { id -> it.setColorStateList(id, "setProgressTintList", ColorStateList.valueOf(accent)) }
             val openActivityIntent = PendingIntent.getActivity(
                 this,
                 0,
@@ -1988,6 +2000,9 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         val componentName = ComponentName(this, NoiseControlWidget::class.java)
         val widgetIds = appWidgetManager.getAppWidgetIds(componentName)
         val remoteViews = RemoteViews(packageName, R.layout.listening_mode_widget).also { it ->
+            val accent = LibrePodsAccentColors
+                .getOrElse(sharedPreferences.getInt("accent_color_index", 0)) { LibrePodsAccentColors.first() }
+                .toArgb()
             val ancStatus = ancNotification.status
             val allowOffModeValue =
                 aacpManager.controlCommandStatusList.find { it.identifier == AACPManager.Companion.ControlCommandIdentifiers.ALLOW_OFF_OPTION }
@@ -2013,6 +2028,16 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
                 "setBackgroundResource",
                 if (ancStatus == 2) R.drawable.widget_button_checked_shape_end else R.drawable.widget_button_shape_end
             )
+            val activeWidgetButton = when (ancStatus) {
+                1 -> if (allowOffMode) R.id.widget_off_button else null
+                3 -> R.id.widget_transparency_button
+                4 -> R.id.widget_adaptive_button
+                2 -> R.id.widget_anc_button
+                else -> null
+            }
+            activeWidgetButton?.let { id ->
+                it.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(accent))
+            }
             it.setViewVisibility(
                 R.id.widget_off_button, if (allowOffMode) View.VISIBLE else View.GONE
             )

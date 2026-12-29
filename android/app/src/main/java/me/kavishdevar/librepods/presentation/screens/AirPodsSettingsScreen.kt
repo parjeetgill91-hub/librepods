@@ -57,6 +57,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.material3.toPath
@@ -309,11 +311,9 @@ fun AirPodsSettingsScreen(
             }
 
             item(key = "battery") {
-                BatteryView(
-                    batteryList = state.battery,
-                    budsRes = state.instance?.model?.budsRes ?: R.drawable.airpods_pro_2_buds,
-                    caseRes = state.instance?.model?.caseRes ?: R.drawable.airpods_pro_2_case
-                )
+                Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface) {
+                    BatteryView(batteryList = state.battery, budsRes = state.instance?.model?.budsRes ?: R.drawable.airpods_pro_2_buds, caseRes = state.instance?.model?.caseRes ?: R.drawable.airpods_pro_2_case)
+                }
             }
             item(key = "spacer_battery") {
                 Spacer(modifier = Modifier.height(32.dp))

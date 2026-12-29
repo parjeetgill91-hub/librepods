@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -66,6 +67,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -96,6 +100,7 @@ import me.kavishdevar.librepods.presentation.components.StyledSlider
 import me.kavishdevar.librepods.presentation.components.StyledToggle
 import me.kavishdevar.librepods.presentation.theme.AccentColors
 import me.kavishdevar.librepods.presentation.theme.DesignSystem
+import me.kavishdevar.librepods.presentation.theme.LibrePodsAccentColors
 import me.kavishdevar.librepods.presentation.theme.LocalDesignSystem
 import me.kavishdevar.librepods.presentation.theme.MaterialTypography
 import me.kavishdevar.librepods.presentation.viewmodel.AppSettingsViewModel
@@ -197,43 +202,55 @@ fun AppSettingsScreen(
             enabled = state.isPremium
         )
 
-        StyledList(title = "Accent color") {
-            Text(
-                text = "Choose the app highlight color",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AccentColors.forEachIndexed { index, accent ->
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(accent)
-                            .border(
-                                width = if (state.accentColorIndex == index) 3.dp else 1.dp,
-                                color = if (state.accentColorIndex == index) MaterialTheme.colorScheme.onSurface
-                                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
-                                shape = CircleShape
-                            )
-                            .clickable { viewModel.setAccentColorIndex(index) }
-                    )
+        StyledList(
+            title = stringResource(R.string.accent_color),
+            description = stringResource(R.string.accent_color_description)
+        ) {
+            item { _, _ ->
+                val colorNames = listOf(
+                    R.string.accent_blue,
+                    R.string.accent_violet,
+                    R.string.accent_pink,
+                    R.string.accent_orange,
+                    R.string.accent_green,
+                    R.string.accent_teal
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LibrePodsAccentColors.forEachIndexed { index, color ->
+                        val selected = state.accentColorIndex == index
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(color)
+                                .border(
+                                    width = if (selected) 2.dp else 0.dp,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    shape = CircleShape
+                                )
+                                .clickable {
+                                    if (state.isPremium) viewModel.setAccentColorIndex(index)
+                                    else navigateToPurchase()
+                                }
+                                .semantics {
+                                    contentDescription = context.getString(colorNames[index])
+                                    this.selected = selected
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (selected) {
+                                Text("✓", color = Color.White, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
                 }
             }
-            Text(
-                text = listOf("Blue", "Green", "Pink", "Orange", "Purple", "Teal")
-                    .getOrElse(state.accentColorIndex) { "Blue" },
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, bottom = 12.dp)
-            )
         }
 
         if (state.connectionSuccessful) {

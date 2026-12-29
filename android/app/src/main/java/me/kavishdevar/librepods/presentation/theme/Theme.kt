@@ -20,6 +20,7 @@ package me.kavishdevar.librepods.presentation.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
@@ -58,6 +59,15 @@ private val AppleLightColorScheme = lightColorScheme(
     onPrimary = Color(0xFFFFFFFF)
 )
 
+val LibrePodsAccentColors = listOf(
+    Color(0xFF007AFF),
+    Color(0xFF6E55CF),
+    Color(0xFFC43668),
+    Color(0xFFC35416),
+    Color(0xFF25834A),
+    Color(0xFF007C91)
+)
+
 @Composable
 fun LibrePodsTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -65,7 +75,7 @@ fun LibrePodsTheme(
     accentColorIndex: Int = 0,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
+    val baseColorScheme = when {
         m3eEnabled -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -73,6 +83,12 @@ fun LibrePodsTheme(
         darkTheme -> AppleDarkColorScheme
         else -> AppleLightColorScheme
     }
+    val accentColor = LibrePodsAccentColors.getOrElse(accentColorIndex) { LibrePodsAccentColors.first() }
+    val colorScheme = baseColorScheme.copy(
+        primary = accentColor,
+        secondaryContainer = accentColor.copy(alpha = 0.18f),
+        onSecondaryContainer = accentColor
+    )
 
     val accent = AccentColors.getOrElse(accentColorIndex) { AccentColors.first() }
     val customizedColorScheme = colorScheme.copy(
@@ -88,11 +104,19 @@ fun LibrePodsTheme(
             if (m3eEnabled) DesignSystem.Material
             else DesignSystem.Apple
     ) {
-        MaterialExpressiveTheme(
-            colorScheme = customizedColorScheme,
-            motionScheme = MotionScheme.expressive(),
-            typography = if (m3eEnabled) MaterialTypography else AppleTypography,
-            content = content
-        )
+        if (m3eEnabled) {
+            MaterialExpressiveTheme(
+                colorScheme = colorScheme,
+                motionScheme = MotionScheme.expressive(),
+                typography = MaterialTypography,
+                content = content
+            )
+        } else {
+            MaterialTheme(
+                colorScheme = colorScheme,
+                typography = AppleTypography,
+                content = content
+            )
+        }
     }
 }

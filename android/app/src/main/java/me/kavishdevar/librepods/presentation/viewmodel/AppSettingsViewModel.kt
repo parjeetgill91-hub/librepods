@@ -156,7 +156,7 @@ class AppSettingsViewModel(application: Application) : AndroidViewModel(applicat
                 connectionSuccessful = sharedPreferences.getBoolean("connection_successful", false),
                 showBottomSheetPopup = sharedPreferences.getBoolean("show_bottom_sheet_popup", true),
                 showIslandPopup = sharedPreferences.getBoolean("show_island_popup", true),
-                m3eEnabled = sharedPreferences.getBoolean("m3e_enabled", true),
+                m3eEnabled = sharedPreferences.getBoolean("m3e_enabled", false),
                 accentColorIndex = sharedPreferences.getInt("accent_color_index", 0).coerceIn(0, 5)
             )
         }
@@ -283,5 +283,11 @@ class AppSettingsViewModel(application: Application) : AndroidViewModel(applicat
     fun setm3eEnabled(enabled: Boolean) {
         sharedPreferences.edit { putBoolean("m3e_enabled", enabled) }
         _uiState.update { it.copy(m3eEnabled = enabled) }
+    }
+
+    fun setAccentColorIndex(index: Int) {
+        val safeIndex = index.coerceIn(0, 5)
+        sharedPreferences.edit { putInt("accent_color_index", safeIndex) }
+        _uiState.update { it.copy(accentColorIndex = safeIndex) }
     }
 }

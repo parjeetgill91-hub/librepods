@@ -100,6 +100,10 @@
     <string name="press_once">Press Once</string>
     <string name="press_twice">Press Twice</string>
     <string name="hearing_aid">Hearing Aid</string>
+    <string name="enable_hearing_aid">Enable Hearing Aid</string>
+    <string name="enable_hearing_aid_confirmation">Enabling Hearing Aid will disable Headphone Accommodation and Customized Transparency Mode.</string>
+    <string name="enable">Enable</string>
+    <string name="cancel">Cancel</string>
     <string name="adjustments">Adjustments</string>
     <string name="swipe_to_control_amplification">Swipe to control amplification</string>
     <string name="swipe_amplification_description">When in Transparency and no media is playing, swipe up and down on the Touch controls of your AirPods Pro to increase or decrease the amplification of environmental sounds.</string>
@@ -270,6 +274,14 @@
     <string name="recommended">Recommended</string>
     <string name="appearance">Appearance</string>
     <string name="use_material3e">Use Material 3 Expressive</string>
+    <string name="accent_color">Accent color · Pro</string>
+    <string name="accent_color_description">Choose a color for buttons and highlights across the app.</string>
+    <string name="accent_blue">Blue</string>
+    <string name="accent_violet">Violet</string>
+    <string name="accent_pink">Pink</string>
+    <string name="accent_orange">Orange</string>
+    <string name="accent_green">Green</string>
+    <string name="accent_teal">Teal</string>
     <string name="material3e">Material 3 Expressive</string>
     <string name="update_m3e_description">LibrePods now supports a whole new look based on Material 3 Expressive including updated typography and adaptive color schemes.\nYou can switch back to the Apple look from the app\'s settings.</string>
     <string name="update_equalizer_description">Available only on the latest AirPods Beta firmware. An Apple device running OS version 27 is required to install the beta firmware.</string>
