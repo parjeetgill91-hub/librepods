@@ -61,6 +61,7 @@ class PopupWindow(
     private var autoCloseHandler = Handler(Looper.getMainLooper())
     private var autoCloseRunnable: Runnable? = null
     private var batteryUpdateReceiver: BroadcastReceiver? = null
+    private var closeCallbackSent = false
 
     private val mParams: WindowManager.LayoutParams = WindowManager.LayoutParams().apply {
         height = WindowManager.LayoutParams.WRAP_CONTENT
@@ -115,39 +116,47 @@ class PopupWindow(
 
     @SuppressLint("InlinedApi", "SetTextI18s")
     fun open(name: String = "AirPods Pro", batteryNotification: AirPodsNotifications.BatteryNotification) {
+        if (isClosing || mView.parent != null || mView.windowToken != null) {
+            Log.w("PopupWindow", "Popup was already attached or closing; skipping duplicate open")
+            notifyClosed()
+            return
+        }
+        closeCallbackSent = false
         try {
-            if (mView.windowToken == null && mView.parent == null && !isClosing) {
-                mView.findViewById<TextView>(R.id.name).text = name
+            mView.findViewById<TextView>(R.id.name).text = name
 
-                updateBatteryStatus(batteryNotification)
+            updateBatteryStatus(batteryNotification)
 
-                try {
-                    mWindowManager.addView(mView, mParams)
-                } catch (e: Exception) {
-                    Log.e("PopupWindow", "WindowManager could not attach popup", e)
-                    onCloseCallback()
-                    return
-                }
+            try {
+                mWindowManager.addView(mView, mParams)
+            } catch (e: Exception) {
+                Log.e("PopupWindow", "WindowManager could not attach popup", e)
+                notifyClosed()
+                return
+            }
 
-                val vid = mView.findViewById<VideoView>(R.id.video)
-                vid.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE)
-                vid.setOnPreparedListener { player ->
-                    player.isLooping = true
-                    player.setVolume(0f, 0f)
-                    vid.start()
-                }
-                vid.setVideoPath("android.resource://${context.packageName}/${R.raw.connected}")
+            val vid = mView.findViewById<VideoView>(R.id.video)
+            vid.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE)
+            vid.setOnPreparedListener { player ->
+                player.isLooping = true
+                player.setVolume(0f, 0f)
+                vid.start()
+            }
+            vid.setVideoPath("android.resource://${context.packageName}/${R.raw.connected}")
 
-                val displayMetrics = mView.context.resources.displayMetrics
-                val screenHeight = displayMetrics.heightPixels
-
+            // Wait for the overlay to be measured before animating. Using the full
+            // display height here made the card travel from behind system bars and
+            // sometimes land late or clipped on devices with edge-to-edge layouts.
+            mView.post {
+                if (mView.parent == null || isClosing) return@post
+                val enterDistance = mView.height.toFloat() + (24 * mView.resources.displayMetrics.density)
                 mView.visibility = View.VISIBLE
-                mView.translationY = maxOf(screenHeight.toFloat(), mView.height.toFloat() + 32f)
+                mView.translationY = enterDistance
                 mView.scaleX = 0.97f
                 mView.scaleY = 0.97f
                 mView.alpha = 0f
 
-                val translationY = PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, screenHeight.toFloat(), 0f)
+                val translationY = PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, enterDistance, 0f)
                 val scaleX = PropertyValuesHolder.ofFloat(View.SCALE_X, 0.97f, 1f)
                 val scaleY = PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.97f, 1f)
                 val alpha = PropertyValuesHolder.ofFloat(View.ALPHA, 0f, 1f)
@@ -157,16 +166,22 @@ class PopupWindow(
                     interpolator = DecelerateInterpolator()
                     start()
                 }
-
-                registerBatteryUpdateReceiver()
-
-                autoCloseRunnable = Runnable { close() }
-                autoCloseHandler.postDelayed(autoCloseRunnable!!, 12000)
             }
+
+            registerBatteryUpdateReceiver()
+
+            autoCloseRunnable = Runnable { close() }
+            autoCloseHandler.postDelayed(autoCloseRunnable!!, 12000)
         } catch (e: Exception) {
-            Log.e("PopupWindow", "Error opening popup: ${e.message}")
-            onCloseCallback()
+            Log.e("PopupWindow", "Error opening popup", e)
+            if (mView.parent != null) close() else notifyClosed()
         }
+    }
+
+    private fun notifyClosed() {
+        if (closeCallbackSent) return
+        closeCallbackSent = true
+        onCloseCallback()
     }
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
@@ -261,7 +276,7 @@ class PopupWindow(
 
             if (mView.parent == null) {
                 isClosing = false
-                onCloseCallback()
+                notifyClosed()
                 return
             }
 
@@ -285,7 +300,7 @@ class PopupWindow(
                             Log.e("PopupWindow", "Error removing view: ${e.message}")
                         } finally {
                             isClosing = false
-                            onCloseCallback()
+                            notifyClosed()
                         }
                     }
                 })
@@ -294,7 +309,7 @@ class PopupWindow(
         } catch (e: Exception) {
             Log.e("PopupWindow", "Error closing popup: ${e.message}")
             isClosing = false
-            onCloseCallback()
+            notifyClosed()
         }
     }
 }

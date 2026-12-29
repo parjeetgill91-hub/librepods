@@ -80,6 +80,7 @@ class IslandWindow(private val context: Context) {
     private val islandView: View = LayoutInflater.from(context).inflate(R.layout.island_window, null)
     private var isClosing = false
     private var params: WindowManager.LayoutParams? = null
+    private var batteryReceiverRegistered = false
 
     private var initialY = 0f
     private var initialTouchY = 0f
@@ -117,11 +118,7 @@ class IslandWindow(private val context: Context) {
                 }
                 updateBatteryDisplay(batteryList)
             } else if (intent?.action == AirPodsNotifications.DISCONNECT_RECEIVERS) {
-                try {
-                    context?.unregisterReceiver(this)
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
+                unregisterBatteryReceiver()
             }
         }
     }
@@ -166,8 +163,9 @@ class IslandWindow(private val context: Context) {
         "SetTextI18n"
     )
     fun show(name: String, batteryPercentage: Int, context: Context, type: IslandType = IslandType.CONNECTED, reversed: Boolean = false, otherDeviceName: String? = null) {
-        if (ServiceManager.getService()?.islandOpen == true) return
-        else ServiceManager.getService()?.islandOpen = true
+        if (isClosing || containerView.parent != null) return
+        val service = ServiceManager.getService()
+        if (service?.islandOpen == true) return
 
         val displayMetrics = Resources.getSystem().displayMetrics
         val width = (displayMetrics.widthPixels * 0.95).toInt()
@@ -228,13 +226,18 @@ class IslandWindow(private val context: Context) {
 
         val batteryIntentFilter = IntentFilter(AirPodsNotifications.BATTERY_DATA)
         batteryIntentFilter.addAction(AirPodsNotifications.DISCONNECT_RECEIVERS)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.registerReceiver(batteryReceiver, batteryIntentFilter, Context.RECEIVER_EXPORTED)
-        } else {
-            context.registerReceiver(batteryReceiver, batteryIntentFilter)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.registerReceiver(batteryReceiver, batteryIntentFilter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                context.registerReceiver(batteryReceiver, batteryIntentFilter)
+            }
+            batteryReceiverRegistered = true
+        } catch (e: Exception) {
+            e("IslandWindow", "Unable to subscribe to battery updates", e)
         }
 
-        ServiceManager.getService()?.sendBatteryBroadcast()
+        service?.sendBatteryBroadcast()
 
         containerView.removeAllViews()
         val containerParams = FrameLayout.LayoutParams(
@@ -384,8 +387,12 @@ class IslandWindow(private val context: Context) {
 
         try {
             windowManager.addView(containerView, params)
+            service?.islandOpen = true
         } catch (e: Exception) {
-            e.printStackTrace()
+            e("IslandWindow", "WindowManager could not attach island popup", e)
+            unregisterBatteryReceiver()
+            service?.islandOpen = false
+            return
         }
 
         islandView.post {
@@ -657,14 +664,9 @@ class IslandWindow(private val context: Context) {
             if (isClosing) return
             isClosing = true
 
-            try {
-                context.unregisterReceiver(batteryReceiver)
-            } catch (e: Exception) {
-//                e.printStackTrace()
-            }
+            unregisterBatteryReceiver()
 
-            ServiceManager.getService()?.islandOpen = false
-            autoCloseHandler?.removeCallbacks(autoCloseRunnable ?: return)
+            autoCloseRunnable?.let { autoCloseHandler?.removeCallbacks(it) }
 
             resetStretchEffects()
 
@@ -713,6 +715,7 @@ class IslandWindow(private val context: Context) {
             e("IslandWindow", "Error removing view: $e")
         }
         isClosing = false
+        ServiceManager.getService()?.islandOpen = false
         // Make sure all animations are canceled
         try {
             springAnimation.cancel()
@@ -735,14 +738,9 @@ class IslandWindow(private val context: Context) {
             if (isClosing) return
             isClosing = true
 
-            try {
-                context.unregisterReceiver(batteryReceiver)
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
+            unregisterBatteryReceiver()
 
-            ServiceManager.getService()?.islandOpen = false
-            autoCloseHandler?.removeCallbacks(autoCloseRunnable ?: return)
+            autoCloseRunnable?.let { autoCloseHandler?.removeCallbacks(it) }
 
             // Cancel all ongoing animations
             springAnimation.cancel()
@@ -753,6 +751,17 @@ class IslandWindow(private val context: Context) {
         } catch (e: Exception) {
             e.printStackTrace()
             isClosing = false
+        }
+    }
+
+    private fun unregisterBatteryReceiver() {
+        if (!batteryReceiverRegistered) return
+        try {
+            context.unregisterReceiver(batteryReceiver)
+        } catch (e: Exception) {
+            e("IslandWindow", "Unable to unregister battery receiver", e)
+        } finally {
+            batteryReceiverRegistered = false
         }
     }
 }

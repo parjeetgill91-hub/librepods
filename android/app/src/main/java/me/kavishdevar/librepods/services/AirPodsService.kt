@@ -1695,6 +1695,10 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
             PopupWindow(service.applicationContext) {
                 popupShown = false
             }.open(name, batteryNotification)
+            // The first battery snapshot can predate the connection event. Send a
+            // fresh snapshot after PopupWindow has registered its receiver so the
+            // card does not stay blank or show the previous connection's values.
+            sendBatteryBroadcast()
         }
     }
 
