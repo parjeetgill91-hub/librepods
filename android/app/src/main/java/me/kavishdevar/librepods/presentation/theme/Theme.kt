@@ -62,6 +62,7 @@ private val AppleLightColorScheme = lightColorScheme(
 fun LibrePodsTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     m3eEnabled: Boolean = false,
+    accentColorIndex: Int = 0,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -73,13 +74,20 @@ fun LibrePodsTheme(
         else -> AppleLightColorScheme
     }
 
+    val accent = AccentColors.getOrElse(accentColorIndex) { AccentColors.first() }
+    val customizedColorScheme = colorScheme.copy(
+        primary = accent,
+        secondary = accent,
+        tertiary = accent
+    )
+
     CompositionLocalProvider(
         LocalDesignSystem provides
             if (m3eEnabled) DesignSystem.Material
             else DesignSystem.Apple
     ) {
         MaterialExpressiveTheme(
-            colorScheme = colorScheme,
+            colorScheme = customizedColorScheme,
             motionScheme = MotionScheme.expressive(),
             typography = if (m3eEnabled) MaterialTypography else AppleTypography,
             content = content
