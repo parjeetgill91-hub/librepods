@@ -3,6 +3,9 @@ package me.kavishdevar.librepods.presentation.viewmodel
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Intent
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -259,6 +262,22 @@ class AppSettingsViewModel(application: Application) : AndroidViewModel(applicat
         val safeIndex = index.coerceIn(0, 5)
         sharedPreferences.edit { putInt("accent_color_index", safeIndex) }
         _uiState.update { it.copy(accentColorIndex = safeIndex) }
+
+        // Refresh existing listening-mode widgets so the new accent appears immediately.
+        val context = getApplication<Application>()
+        val widgetManager = AppWidgetManager.getInstance(context)
+        val widgetComponent = ComponentName(
+            context,
+            me.kavishdevar.librepods.presentation.widgets.NoiseControlWidget::class.java
+        )
+        val widgetIds = widgetManager.getAppWidgetIds(widgetComponent)
+        if (widgetIds.isNotEmpty()) {
+            context.sendBroadcast(
+                Intent(context, me.kavishdevar.librepods.presentation.widgets.NoiseControlWidget::class.java)
+                    .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, widgetIds)
+            )
+        }
     }
 
     fun setm3eEnabled(enabled: Boolean) {
