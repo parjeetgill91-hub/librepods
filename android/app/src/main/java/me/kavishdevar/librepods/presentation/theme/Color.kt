@@ -28,3 +28,14 @@ val Pink80 = Color(0xFFEFB8C8)
 val Purple40 = Color(0xFF6650a4)
 val PurpleGrey40 = Color(0xFF625b71)
 val Pink40 = Color(0xFF7D5260)
+
+
+// User-selectable accent colors. Keep this list stable because its index is saved in preferences.
+val AccentColors = listOf(
+    Color(0xFF0088FF), // Apple blue
+    Color(0xFF30A46C), // Green
+    Color(0xFFFF375F), // Pink
+    Color(0xFFFF9500), // Orange
+    Color(0xFFAF52DE), // Purple
+    Color(0xFF00A6A6)  // Teal
+)
