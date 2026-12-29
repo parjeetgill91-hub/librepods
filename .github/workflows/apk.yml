@@ -16,7 +16,7 @@ jobs:
         with:
           packages: platform-tools
       - run: sdkmanager "ndk;30.0.14904198"
-      - run: ./gradlew assembleFossDebug
+      - run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" assembleFossDebug
         working-directory: android
       - uses: actions/upload-artifact@v4
         with:
