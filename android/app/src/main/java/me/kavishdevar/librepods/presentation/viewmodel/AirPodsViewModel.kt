@@ -88,6 +88,12 @@ data class AirPodsUiState(
 
     val leftAction: StemAction = StemAction.CYCLE_NOISE_CONTROL_MODES,
     val rightAction: StemAction = StemAction.CYCLE_NOISE_CONTROL_MODES,
+    val leftSingleAction: StemAction = StemAction.PLAY_PAUSE,
+    val rightSingleAction: StemAction = StemAction.PLAY_PAUSE,
+    val leftDoubleAction: StemAction = StemAction.NEXT_TRACK,
+    val rightDoubleAction: StemAction = StemAction.NEXT_TRACK,
+    val leftTripleAction: StemAction = StemAction.PREVIOUS_TRACK,
+    val rightTripleAction: StemAction = StemAction.PREVIOUS_TRACK,
 
     val loudSoundReductionEnabled: Boolean = false,
     val transparencyData: ByteArray = byteArrayOf(),
@@ -309,7 +315,10 @@ class AirPodsViewModel(
             when (key) {
                 "name" -> loadName()
                 "off_listening_mode", "automatic_ear_detection", "automatic_connection_ctrl_cmd",
-                "head_gestures", "left_long_press_action", "right_long_press_action",
+                "head_gestures", "left_single_press_action", "right_single_press_action",
+                "left_double_press_action", "right_double_press_action",
+                "left_triple_press_action", "right_triple_press_action",
+                "left_long_press_action", "right_long_press_action",
                 "dynamic_end_of_charge", "foss_upgraded", "premium_expiry_time" -> loadSharedPreferences()
             }
         }
@@ -491,6 +500,14 @@ class AirPodsViewModel(
                 "CYCLE_NOISE_CONTROL_MODES"
             ) ?: "CYCLE_NOISE_CONTROL_MODES"
         )
+        fun readAction(key: String, fallback: StemAction) =
+            StemAction.fromString(sharedPreferences.getString(key, fallback.name) ?: fallback.name) ?: fallback
+        val leftSingleAction = readAction("left_single_press_action", StemAction.PLAY_PAUSE)
+        val rightSingleAction = readAction("right_single_press_action", StemAction.PLAY_PAUSE)
+        val leftDoubleAction = readAction("left_double_press_action", StemAction.NEXT_TRACK)
+        val rightDoubleAction = readAction("right_double_press_action", StemAction.NEXT_TRACK)
+        val leftTripleAction = readAction("left_triple_press_action", StemAction.PREVIOUS_TRACK)
+        val rightTripleAction = readAction("right_triple_press_action", StemAction.PREVIOUS_TRACK)
         val vendorIdHook = xposedRemotePref.getBoolean("vendor_id_hook", false)
         val dynamicEndOfCharge = sharedPreferences.getBoolean("dynamic_end_of_charge", false)
 
@@ -504,6 +521,12 @@ class AirPodsViewModel(
                 headGesturesEnabled = headGesturesEnabled,
                 leftAction = leftAction,
                 rightAction = rightAction,
+                leftSingleAction = leftSingleAction,
+                rightSingleAction = rightSingleAction,
+                leftDoubleAction = leftDoubleAction,
+                rightDoubleAction = rightDoubleAction,
+                leftTripleAction = leftTripleAction,
+                rightTripleAction = rightTripleAction,
                 vendorIdHook = vendorIdHook,
                 dynamicEndOfCharge = dynamicEndOfCharge,
                 connectionSuccessful = connectionSuccessful,
@@ -737,10 +760,26 @@ class AirPodsViewModel(
     }
 
     fun setLongPressAction(side: String, action: StemAction) {
-        val prefKey = if (side.lowercase() == "left") "left_long_press_action" else "right_long_press_action"
-        sharedPreferences.edit { putString(prefKey, action.name) }
-        _uiState.update {
-            if (side.lowercase() == "left") it.copy(leftAction = action) else it.copy(rightAction = action)
+        setStemAction(side, AACPManager.Companion.StemPressType.LONG_PRESS, action)
+    }
+
+    fun setStemAction(side: String, pressType: AACPManager.Companion.StemPressType, action: StemAction) {
+        val isLeft = side.equals("left", ignoreCase = true)
+        val pressKey = when (pressType) {
+            AACPManager.Companion.StemPressType.SINGLE_PRESS -> "single"
+            AACPManager.Companion.StemPressType.DOUBLE_PRESS -> "double"
+            AACPManager.Companion.StemPressType.TRIPLE_PRESS -> "triple"
+            AACPManager.Companion.StemPressType.LONG_PRESS -> "long"
+        }
+        val sideKey = if (isLeft) "left" else "right"
+        sharedPreferences.edit { putString("${sideKey}_${pressKey}_press_action", action.name) }
+        _uiState.update { state ->
+            when (pressType) {
+                AACPManager.Companion.StemPressType.SINGLE_PRESS -> if (isLeft) state.copy(leftSingleAction = action) else state.copy(rightSingleAction = action)
+                AACPManager.Companion.StemPressType.DOUBLE_PRESS -> if (isLeft) state.copy(leftDoubleAction = action) else state.copy(rightDoubleAction = action)
+                AACPManager.Companion.StemPressType.TRIPLE_PRESS -> if (isLeft) state.copy(leftTripleAction = action) else state.copy(rightTripleAction = action)
+                AACPManager.Companion.StemPressType.LONG_PRESS -> if (isLeft) state.copy(leftAction = action) else state.copy(rightAction = action)
+            }
         }
     }
 

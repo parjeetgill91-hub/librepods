@@ -76,6 +76,7 @@ fun LongPress(viewModel: AirPodsViewModel, name: String, navigateToPurchase: () 
     Log.d("PressAndHoldSettingsScreen", "Adaptive mode: ${(modesByte and 0x08) != 0.toByte()}")
 
     val longPressAction = if (name.lowercase() == "left") state.leftAction else state.rightAction
+    val isLeft = name.equals("left", ignoreCase = true)
 
     val m3eEnabled = LocalDesignSystem.current == DesignSystem.Material
     val topPadding = if (m3eEnabled) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 84.dp
@@ -93,30 +94,37 @@ fun LongPress(viewModel: AirPodsViewModel, name: String, navigateToPurchase: () 
     ) {
         Spacer(modifier = Modifier.height(topPadding))
 
-        StyledList {
-            StyledListItem(
-                name = stringResource(R.string.listening_mode),
-                selected = longPressAction == StemAction.CYCLE_NOISE_CONTROL_MODES,
-                onClick = {
-                    viewModel.setLongPressAction(
-                        name,
-                        StemAction.CYCLE_NOISE_CONTROL_MODES
-                    )
-                }
-            )
-
-            StyledListItem(
-                name = stringResource(R.string.digital_assistant),
-                selected = longPressAction == StemAction.DIGITAL_ASSISTANT,
-                onClick = {
-                    viewModel.setLongPressAction(
-                        name,
-                        StemAction.DIGITAL_ASSISTANT
-                    )
-                },
-                enabled = state.isPremium
-            )
-        }
+        StemActionPicker(
+            title = "Single press",
+            side = name,
+            selected = if (isLeft) state.leftSingleAction else state.rightSingleAction,
+            isPremium = state.isPremium,
+            onSelect = { viewModel.setStemAction(name, AACPManager.Companion.StemPressType.SINGLE_PRESS, it) }
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        StemActionPicker(
+            title = "Double press",
+            side = name,
+            selected = if (isLeft) state.leftDoubleAction else state.rightDoubleAction,
+            isPremium = state.isPremium,
+            onSelect = { viewModel.setStemAction(name, AACPManager.Companion.StemPressType.DOUBLE_PRESS, it) }
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        StemActionPicker(
+            title = "Triple press",
+            side = name,
+            selected = if (isLeft) state.leftTripleAction else state.rightTripleAction,
+            isPremium = state.isPremium,
+            onSelect = { viewModel.setStemAction(name, AACPManager.Companion.StemPressType.TRIPLE_PRESS, it) }
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        StemActionPicker(
+            title = "Press and hold",
+            side = name,
+            selected = longPressAction,
+            isPremium = state.isPremium,
+            onSelect = { viewModel.setStemAction(name, AACPManager.Companion.StemPressType.LONG_PRESS, it) }
+        )
 
         if (!state.isPremium) {
             Spacer(modifier = Modifier.height(24.dp))
@@ -229,5 +237,34 @@ fun LongPress(viewModel: AirPodsViewModel, name: String, navigateToPurchase: () 
             }
         }
         Spacer(modifier = Modifier.height(bottomPadding))
+    }
+}
+
+@Composable
+private fun StemActionPicker(
+    title: String,
+    side: String,
+    selected: StemAction,
+    isPremium: Boolean,
+    onSelect: (StemAction) -> Unit
+) {
+    StyledList(
+        title = "$title · $side",
+        description = "Choose what this stem press does."
+    ) {
+        StemAction.entries.forEach { action ->
+            StyledListItem(
+                name = when (action) {
+                    StemAction.PLAY_PAUSE -> "Play / pause"
+                    StemAction.PREVIOUS_TRACK -> "Previous track"
+                    StemAction.NEXT_TRACK -> "Next track"
+                    StemAction.DIGITAL_ASSISTANT -> stringResource(R.string.digital_assistant)
+                    StemAction.CYCLE_NOISE_CONTROL_MODES -> stringResource(R.string.listening_mode)
+                },
+                selected = selected == action,
+                onClick = { onSelect(action) },
+                enabled = action != StemAction.DIGITAL_ASSISTANT || isPremium
+            )
+        }
     }
 }
