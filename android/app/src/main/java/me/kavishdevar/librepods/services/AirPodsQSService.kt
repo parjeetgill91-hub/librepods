@@ -33,6 +33,8 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.util.Log
 import androidx.annotation.RequiresApi
+import androidx.compose.material3.ExperimentalMaterial3Api
+import me.kavishdevar.librepods.MainActivity
 import me.kavishdevar.librepods.QuickSettingsDialogActivity
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.bluetooth.AACPManager
@@ -148,7 +150,8 @@ class AirPodsQSService : TileService() {
         super.onClick()
         Log.d("AirPodsQSService", "onClick - Current state: $isAirPodsConnected, Current mode: $currentAncMode")
         if (!isAirPodsConnected) {
-            Log.d("AirPodsQSService", "Tile clicked but AirPods not connected.")
+            Log.d("AirPodsQSService", "Opening LibrePods to reconnect AirPods.")
+            launchConnectActivity()
             return
         }
 
@@ -158,6 +161,30 @@ class AirPodsQSService : TileService() {
             launchDialogActivity()
         } else {
             cycleAncMode()
+        }
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    private fun launchConnectActivity() {
+        val intent = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                val pendingIntent = PendingIntent.getActivity(
+                    this,
+                    1,
+                    intent,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                )
+                startActivityAndCollapse(pendingIntent)
+            } else {
+                @Suppress("DEPRECATION")
+                @SuppressLint("StartActivityAndCollapseDeprecated")
+                startActivityAndCollapse(intent)
+            }
+        } catch (e: Exception) {
+            Log.e("AirPodsQSService", "Unable to open connect flow", e)
         }
     }
 
@@ -213,9 +240,9 @@ class AirPodsQSService : TileService() {
             tile.subtitle = deviceName
             tile.icon = Icon.createWithResource(this, getModeIcon(currentAncMode))
         } else {
-            tile.state = Tile.STATE_UNAVAILABLE
-            tile.label = "AirPods"
-            tile.subtitle = "Disconnected"
+            tile.state = Tile.STATE_INACTIVE
+            tile.label = getString(R.string.connect_airpods)
+            tile.subtitle = deviceName
             tile.icon = Icon.createWithResource(this, R.drawable.airpods)
         }
 
