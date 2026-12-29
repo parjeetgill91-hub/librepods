@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 import me.kavishdevar.librepods.R
 
 class FOSSBillingProvider(context: Context): BillingProvider {
-    private val _isPremium = MutableStateFlow(false)
+    private val _isPremium = MutableStateFlow(true)
     override val isPremium: StateFlow<Boolean> = _isPremium
 
     private val _price = MutableStateFlow(context.getString(R.string.name_your_own_price))
@@ -64,10 +64,8 @@ class FOSSBillingProvider(context: Context): BillingProvider {
     }
 
     override fun queryPurchases() {
-        val stored = sharedPreferences.getBoolean("foss_upgraded", false)
-        if (stored != _isPremium.value) {
-            _isPremium.value = stored
-        }
+        // The FOSS build has no paid entitlement: donation-gated features are available by default.
+        _isPremium.value = true
     }
 
     override fun restorePurchases() {
