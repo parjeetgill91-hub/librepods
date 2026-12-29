@@ -285,9 +285,4 @@ class AppSettingsViewModel(application: Application) : AndroidViewModel(applicat
         _uiState.update { it.copy(m3eEnabled = enabled) }
     }
 
-    fun setAccentColorIndex(index: Int) {
-        val safeIndex = index.coerceIn(0, 5)
-        sharedPreferences.edit { putInt("accent_color_index", safeIndex) }
-        _uiState.update { it.copy(accentColorIndex = safeIndex) }
-    }
 }

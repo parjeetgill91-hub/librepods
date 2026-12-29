@@ -11,6 +11,7 @@
     <string name="adaptive_audio_description">Adaptive audio dynamically responds to your environment and cancels or allows external noise. You can customize Adaptive Audio to allow more or less noise.</string>
     <string name="buds">Buds</string>
     <string name="case_alt">Case</string>
+    <string name="both_earbuds">Both earbuds</string>
     <string name="name">Name</string>
     <string name="listening_mode">Listening Mode</string>
     <string name="off">Off</string>
@@ -57,6 +58,7 @@
     <string name="more_settings_title">Open AirPods Settings</string>
     <string name="more_settings_subtitle">Manage AirPods features and preferences</string>
     <string name="ear_detection">Automatic Ear Detection</string>
+    <string name="connection_settings">Connection</string>
     <string name="auto_play">Auto Play</string>
     <string name="auto_pause">Auto Pause</string>
     <string name="troubleshooting">Troubleshooting</string>

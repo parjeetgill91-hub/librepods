@@ -32,7 +32,7 @@ fun ConnectionSettings(
     automaticConnectionEnabled: Boolean,
     onAutomaticConnectionChanged: (Boolean) -> Unit,
 ) {
-    StyledList {
+    StyledList(title = stringResource(R.string.connection_settings)) {
         StyledToggle(
             label = stringResource(R.string.ear_detection),
             checked = automaticEarDetectionEnabled,

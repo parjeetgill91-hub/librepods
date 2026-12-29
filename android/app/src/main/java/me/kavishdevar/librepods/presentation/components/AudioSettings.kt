@@ -48,7 +48,13 @@ fun AudioSettings(
     vendorIdHook: Boolean,
     isPremium: Boolean
 ) {
-    if (adaptiveVolumeCapability || conversationAwarenessCapability || loudSoundReductionCapability || adaptiveAudioCapability) {
+    if (
+        adaptiveVolumeCapability ||
+        conversationAwarenessCapability ||
+        loudSoundReductionCapability ||
+        adaptiveAudioCapability ||
+        customEqCapability
+    ) {
         StyledList(title = stringResource(R.string.audio)) {
             if (adaptiveVolumeCapability) {
                 StyledToggle(

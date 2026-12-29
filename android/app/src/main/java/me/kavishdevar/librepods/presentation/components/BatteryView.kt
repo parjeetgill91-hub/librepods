@@ -37,12 +37,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -59,8 +57,8 @@ fun BatteryView(
     budsRes: Int,
     caseRes: Int
 ) {
-    val budsBitmap = remember(budsRes) { ImageBitmap.imageResource(budsRes) }
-    val caseBitmap = remember(caseRes) { ImageBitmap.imageResource(caseRes) }
+    val budsPainter = painterResource(budsRes)
+    val casePainter = painterResource(caseRes)
 
     val left = batteryList.find { it.component == BatteryComponent.LEFT }
     val right = batteryList.find { it.component == BatteryComponent.RIGHT }
@@ -70,7 +68,13 @@ fun BatteryView(
     val rightLevel = right?.level ?: 0
     val caseLevel = case?.level ?: 0
 
-    val isSingleDisplay = left?.status == right?.status && (leftLevel - rightLevel) in -3..3
+    val isSingleDisplay =
+        left != null &&
+            right != null &&
+            left.status != BatteryStatus.DISCONNECTED &&
+            right.status != BatteryStatus.DISCONNECTED &&
+            left.status == right.status &&
+            (leftLevel - rightLevel) in -3..3
 
     Box(
         modifier = Modifier.fillMaxWidth(),
@@ -97,7 +101,7 @@ fun BatteryView(
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
-                        bitmap = budsBitmap,
+                        painter = budsPainter,
                         contentDescription = stringResource(R.string.buds),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -110,18 +114,20 @@ fun BatteryView(
                     if (isSingleDisplay) {
                         BatteryIndicator(
                             leftLevel.coerceAtMost(rightLevel),
-                            left?.status ?: BatteryStatus.NOT_CHARGING
+                            left.status,
+                            componentLabel = stringResource(R.string.both_earbuds)
                         )
                     } else {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.Center
                         ) {
-                            if (leftLevel > 0 || left?.status != BatteryStatus.DISCONNECTED) {
+                            if (left != null && (leftLevel > 0 || left.status != BatteryStatus.DISCONNECTED)) {
                                 BatteryIndicator(
                                     leftLevel,
-                                    left?.status ?: BatteryStatus.NOT_CHARGING,
-                                    "\uDBC6\uDCE5"
+                                    left.status,
+                            "\uDBC6\uDCE5",
+                            componentLabel = stringResource(R.string.left)
                                 )
                             }
 
@@ -129,11 +135,12 @@ fun BatteryView(
                                 Spacer(modifier = Modifier.width(16.dp))
                             }
 
-                            if (rightLevel > 0 || right?.status != BatteryStatus.DISCONNECTED) {
+                            if (right != null && (rightLevel > 0 || right.status != BatteryStatus.DISCONNECTED)) {
                                 BatteryIndicator(
                                     rightLevel,
-                                    right?.status ?: BatteryStatus.NOT_CHARGING,
-                                    "\uDBC6\uDCE8"
+                                    right.status,
+                                    "\uDBC6\uDCE8",
+                                    componentLabel = stringResource(R.string.right)
                                 )
                             }
                         }
@@ -155,7 +162,7 @@ fun BatteryView(
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
-                        bitmap = caseBitmap,
+                        painter = casePainter,
                         contentDescription = stringResource(R.string.case_alt),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -165,11 +172,12 @@ fun BatteryView(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (caseLevel > 0 || case?.status != BatteryStatus.DISCONNECTED) {
+                    if (case != null && (caseLevel > 0 || case.status != BatteryStatus.DISCONNECTED)) {
                         BatteryIndicator(
                             caseLevel,
-                            case?.status ?: BatteryStatus.NOT_CHARGING,
-                            prefix = if (!isSingleDisplay) "\uDBC3\uDE6C" else ""
+                            case.status,
+                            prefix = if (!isSingleDisplay) "\uDBC3\uDE6C" else "",
+                            componentLabel = stringResource(R.string.case_alt)
                         )
                     }
                 }

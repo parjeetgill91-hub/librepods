@@ -20,7 +20,7 @@ package me.kavishdevar.librepods.presentation.components
 
 
 import android.content.res.Configuration
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -34,7 +34,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +49,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,25 +67,33 @@ fun BatteryIndicator(
     batteryPercentage: Int,
     status: Int,
     prefix: String = "",
-    previousCharging: Boolean = false,
+    componentLabel: String? = null,
 ) {
     val isDarkTheme = isSystemInDarkTheme()
     val batteryTextColor = if (isDarkTheme) Color.White else Color.Black
+    val boundedPercentage = batteryPercentage.coerceIn(0, 100)
     val batteryFillColor =
-        if (batteryPercentage > 25) if (isDarkTheme) Color(0xFF2ED158) else Color(0xFF35C759)
+        if (boundedPercentage > 25) if (isDarkTheme) Color(0xFF2ED158) else Color(0xFF35C759)
         else if (isDarkTheme) Color(0xFFFC4244) else Color(0xFFfe373C)
 
-    val initialScale = if (previousCharging) 1f else 0f
-    val scaleAnim = remember { Animatable(initialScale) }
     val charging = status == BatteryStatus.CHARGING || status == BatteryStatus.OPTIMIZED_CHARGING
     val targetScale = if (charging) 1f else 0f
-
-    LaunchedEffect(previousCharging, charging) {
-        scaleAnim.animateTo(targetScale, animationSpec = tween(durationMillis = 250))
-    }
+    val scale by animateFloatAsState(
+        targetValue = targetScale,
+        animationSpec = tween(durationMillis = 250),
+        label = "chargingIndicatorScale"
+    )
 
     Column(
-        modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainer).padding(4.dp), // just for haze to work
+        modifier = Modifier
+            .semantics(mergeDescendants = true) {
+                componentLabel?.let {
+                    val chargingDescription = if (charging) ", charging" else ""
+                    contentDescription = "$it, $batteryPercentage%$chargingDescription"
+                }
+            }
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(4.dp), // just for haze to work
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
@@ -94,7 +104,7 @@ fun BatteryIndicator(
 
             val trackColor = if (isDarkTheme) Color(0xFF272728) else Color(0xFFE3E3E8)
             val optimizedLimit = 0.8f
-            val progress = batteryPercentage / 100f
+            val progress = boundedPercentage / 100f
 
             Canvas(modifier = Modifier.size(34.dp)) {
                 val startAngle = -90f
@@ -180,7 +190,7 @@ fun BatteryIndicator(
                     fontFamily = FontFamily(Font(R.font.sf_pro)),
                     color = batteryFillColor,
                     textAlign = TextAlign.Center
-                ), modifier = Modifier.scale(scaleAnim.value)
+                ), modifier = Modifier.scale(scale)
             )
         }
 
@@ -206,7 +216,6 @@ fun BatteryIndicatorPreview() {
             batteryPercentage = 50,
             status = BatteryStatus.OPTIMIZED_CHARGING,
             prefix = "\uDBC6\uDCE5",
-            previousCharging = false
         )
     }
 }

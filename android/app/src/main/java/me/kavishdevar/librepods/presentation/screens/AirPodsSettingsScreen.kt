@@ -81,6 +81,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -238,7 +240,10 @@ fun AirPodsSettingsScreen(
         activateDemoMode: () -> Unit,
         reconnectFromSavedMac: () -> Unit,
 ) {
-    val sharedPreferences = LocalContext.current.getSharedPreferences("settings", MODE_PRIVATE)
+    val context = LocalContext.current
+    val sharedPreferences = remember(context) {
+        context.getSharedPreferences("settings", MODE_PRIVATE)
+    }
     var deviceName by remember {
         mutableStateOf(
             TextFieldValue(
@@ -310,22 +315,48 @@ fun AirPodsSettingsScreen(
                 }
             }
 
-            item(key = "battery") {
-                Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface) {
-                    BatteryView(batteryList = state.battery, budsRes = state.instance?.model?.budsRes ?: R.drawable.airpods_pro_2_buds, caseRes = state.instance?.model?.caseRes ?: R.drawable.airpods_pro_2_case)
+            item(key = "device_header") {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .clickable(onClick = navigateToRename)
+                        .semantics { heading() }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .padding(bottom = 18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = deviceName.text,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = stringResource(R.string.island_connected_text),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
-            item(key = "spacer_battery") {
-                Spacer(modifier = Modifier.height(32.dp))
-            }
 
-            item(key = "name") {
-                StyledListItem(
-                    name = stringResource(R.string.name),
-                    description = deviceName.text,
-                    onClick = navigateToRename,
-                )
+            item(key = "battery") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(28.dp),
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                        BatteryView(
+                            batteryList = state.battery,
+                            budsRes = state.instance?.model?.budsRes ?: R.drawable.airpods_pro_2_buds,
+                            caseRes = state.instance?.model?.caseRes ?: R.drawable.airpods_pro_2_case
+                        )
+                    }
+                }
             }
+            item(key = "spacer_battery") { Spacer(modifier = Modifier.height(24.dp)) }
 
             val hasHearingAidCapability =
                 state.instance?.model?.capabilities?.contains(Capability.HEARING_AID) == true
@@ -436,7 +467,9 @@ fun AirPodsSettingsScreen(
 
             item(key = "spacer_audio") { Spacer(modifier = Modifier.height(16.dp)) }
             item(key = "audio") {
-                val model = state.instance?.model ?: AirPodsPro3()
+                val model = remember(state.instance?.model) {
+                    state.instance?.model ?: AirPodsPro3()
+                }
                 val adaptiveVolumeCapability =
                     model.capabilities.contains(Capability.ADAPTIVE_VOLUME)
                 val conversationAwarenessCapability =
@@ -444,7 +477,7 @@ fun AirPodsSettingsScreen(
                 val loudSoundReductionCapability =
                     model.capabilities.contains(Capability.LOUD_SOUND_REDUCTION)
                 val adaptiveAudioCapability =
-                    model.capabilities.contains(Capability.ADAPTIVE_VOLUME)
+                    model.capabilities.contains(Capability.ADAPTIVE_AUDIO)
 
                 val adaptiveVolumeChecked =
                     state.controlStates[AACPManager.Companion.ControlCommandIdentifiers.ADAPTIVE_VOLUME_CONFIG]?.getOrNull(

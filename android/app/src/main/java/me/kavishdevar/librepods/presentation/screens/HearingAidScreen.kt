@@ -233,10 +233,6 @@ fun HearingAidScreen(viewModel: AirPodsViewModel, onNavigateHearingAidAdjustment
                 }
             }
         },
-        onDismiss = {
-            hearingAidEnabled.value = false
-            showDialog.value = false
-        },
-         backdrop = backdrop
+        backdrop = backdrop
     )
 }
