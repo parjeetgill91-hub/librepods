@@ -25,6 +25,7 @@ import android.annotation.SuppressLint
 import android.content.Context.MODE_PRIVATE
 import android.content.Intent
 import android.content.SharedPreferences
+import android.provider.Settings
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -853,6 +854,23 @@ fun AirPodsSettingsScreen(
                                     style = MaterialTheme.typography.headlineMedium,
                                     color = MaterialTheme.colorScheme.primary
                                 )
+                                if (!state.connectionSuccessful) {
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Text(
+                                        text = stringResource(R.string.airpods_pairing_instructions),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    Spacer(modifier = Modifier.height(20.dp))
+                                    OutlinedButton(
+                                        onClick = {
+                                            context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                                        }
+                                    ) {
+                                        Text(stringResource(R.string.open_bluetooth_settings))
+                                    }
+                                }
                                 if (sharedPreferences.getBoolean("bypass_device_check.v2", false)) {
                                     Spacer(modifier = Modifier.height(16.dp))
                                     Text(
@@ -922,6 +940,24 @@ fun AirPodsSettingsScreen(
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth(),
                             )
+                        }
+
+                        if (!state.connectionSuccessful) {
+                            StyledButton(
+                                onClick = {
+                                    context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                                },
+                                backdrop = backdrop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                                    .widthIn(max = 240.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.open_bluetooth_settings),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
                         }
 
                         if (state.connectionSuccessful) {
@@ -1057,3 +1093,4 @@ fun AirPodsSettingsScreenPreviewMaterial() {
         }
     }
 }
+
