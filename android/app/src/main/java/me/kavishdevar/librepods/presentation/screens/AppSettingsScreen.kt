@@ -24,6 +24,7 @@ import android.net.Uri
 import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -38,8 +39,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
@@ -91,6 +94,7 @@ import me.kavishdevar.librepods.presentation.components.StyledList
 import me.kavishdevar.librepods.presentation.components.StyledListItem
 import me.kavishdevar.librepods.presentation.components.StyledSlider
 import me.kavishdevar.librepods.presentation.components.StyledToggle
+import me.kavishdevar.librepods.presentation.theme.AccentColors
 import me.kavishdevar.librepods.presentation.theme.DesignSystem
 import me.kavishdevar.librepods.presentation.theme.LocalDesignSystem
 import me.kavishdevar.librepods.presentation.theme.MaterialTypography
@@ -192,6 +196,45 @@ fun AppSettingsScreen(
             onCheckedChange = viewModel::setm3eEnabled,
             enabled = state.isPremium
         )
+
+        StyledList(title = "Accent color") {
+            Text(
+                text = "Choose the app highlight color",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AccentColors.forEachIndexed { index, accent ->
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(accent)
+                            .border(
+                                width = if (state.accentColorIndex == index) 3.dp else 1.dp,
+                                color = if (state.accentColorIndex == index) MaterialTheme.colorScheme.onSurface
+                                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
+                                shape = CircleShape
+                            )
+                            .clickable { viewModel.setAccentColorIndex(index) }
+                    )
+                }
+            }
+            Text(
+                text = listOf("Blue", "Green", "Pink", "Orange", "Purple", "Teal")
+                    .getOrElse(state.accentColorIndex) { "Blue" },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 16.dp, bottom = 12.dp)
+            )
+        }
 
         if (state.connectionSuccessful) {
             StyledToggle(
