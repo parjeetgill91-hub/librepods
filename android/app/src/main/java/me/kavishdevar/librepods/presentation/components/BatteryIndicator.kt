@@ -40,14 +40,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -57,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.data.BatteryStatus
 import me.kavishdevar.librepods.presentation.theme.LibrePodsTheme
+import me.kavishdevar.librepods.presentation.theme.sfProFamily
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
@@ -89,7 +87,7 @@ fun BatteryIndicator(
             .semantics(mergeDescendants = true) {
                 componentLabel?.let {
                     val chargingDescription = if (charging) ", charging" else ""
-                    contentDescription = "$it, $batteryPercentage%$chargingDescription"
+                    contentDescription = "$it, $boundedPercentage%$chargingDescription"
                 }
             }
             .background(MaterialTheme.colorScheme.surfaceContainer)
@@ -101,6 +99,9 @@ fun BatteryIndicator(
         ) {
             val strokeWidthPx = with(LocalDensity.current) { 4.dp.toPx() }
             val gapFromCenterPx = with(LocalDensity.current) { 8.sp.toPx() }
+            val stroke = remember(strokeWidthPx) {
+                Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
+            }
 
             val trackColor = if (isDarkTheme) Color(0xFF272728) else Color(0xFFE3E3E8)
             val optimizedLimit = 0.8f
@@ -108,14 +109,6 @@ fun BatteryIndicator(
 
             Canvas(modifier = Modifier.size(34.dp)) {
                 val startAngle = -90f
-                val stroke = Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
-                val inset = strokeWidthPx / 2
-                Rect(
-                    left = inset,
-                    top = inset,
-                    right = size.width - inset,
-                    bottom = size.height - inset
-                )
                 val radius = size.minDimension / 2
 
                 if (status == BatteryStatus.OPTIMIZED_CHARGING) {
@@ -187,7 +180,7 @@ fun BatteryIndicator(
             Text(
                 text = "\uDBC0\uDEE6", style = TextStyle(
                     fontSize = 14.sp,
-                    fontFamily = FontFamily(Font(R.font.sf_pro)),
+                    fontFamily = sfProFamily,
                     color = batteryFillColor,
                     textAlign = TextAlign.Center
                 ), modifier = Modifier.scale(scale)
@@ -197,11 +190,11 @@ fun BatteryIndicator(
         Spacer(modifier = Modifier.height(4.dp))
 
         Text(
-            text = "$prefix $batteryPercentage%",
+            text = if (prefix.isBlank()) "$boundedPercentage%" else "$prefix $boundedPercentage%",
             color = batteryTextColor,
             style = TextStyle(
                 fontSize = 14.sp,
-                fontFamily = FontFamily(Font(R.font.sf_pro)),
+                fontFamily = sfProFamily,
                 textAlign = TextAlign.Center
             ),
         )
@@ -215,7 +208,7 @@ fun BatteryIndicatorPreview() {
         BatteryIndicator(
             batteryPercentage = 50,
             status = BatteryStatus.OPTIMIZED_CHARGING,
-            prefix = "\uDBC6\uDCE5",
+            prefix = "L",
         )
     }
 }

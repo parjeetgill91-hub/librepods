@@ -126,8 +126,8 @@ fun BatteryView(
                                 BatteryIndicator(
                                     leftLevel,
                                     left.status,
-                            "\uDBC6\uDCE5",
-                            componentLabel = stringResource(R.string.left)
+                                    "L",
+                                    componentLabel = stringResource(R.string.left)
                                 )
                             }
 
@@ -139,7 +139,7 @@ fun BatteryView(
                                 BatteryIndicator(
                                     rightLevel,
                                     right.status,
-                                    "\uDBC6\uDCE8",
+                                    "R",
                                     componentLabel = stringResource(R.string.right)
                                 )
                             }
@@ -176,7 +176,6 @@ fun BatteryView(
                         BatteryIndicator(
                             caseLevel,
                             case.status,
-                            prefix = if (!isSingleDisplay) "\uDBC3\uDE6C" else "",
                             componentLabel = stringResource(R.string.case_alt)
                         )
                     }
