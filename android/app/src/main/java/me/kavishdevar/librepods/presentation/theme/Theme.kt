@@ -77,8 +77,10 @@ fun LibrePodsTheme(
     val accent = AccentColors.getOrElse(accentColorIndex) { AccentColors.first() }
     val customizedColorScheme = colorScheme.copy(
         primary = accent,
+        onPrimary = Color.White,
         secondary = accent,
-        tertiary = accent
+        tertiary = accent,
+        onSecondary = Color.White
     )
 
     CompositionLocalProvider(
