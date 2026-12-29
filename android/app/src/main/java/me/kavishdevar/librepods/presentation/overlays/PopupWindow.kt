@@ -62,7 +62,6 @@ class PopupWindow(
     private var autoCloseRunnable: Runnable? = null
     private var batteryUpdateReceiver: BroadcastReceiver? = null
 
-    @Suppress("DEPRECATION")
     private val mParams: WindowManager.LayoutParams = WindowManager.LayoutParams().apply {
         height = WindowManager.LayoutParams.WRAP_CONTENT
         val displayMetrics = context.resources.displayMetrics
@@ -75,11 +74,9 @@ class PopupWindow(
         type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         format = PixelFormat.TRANSLUCENT
         gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-        dimAmount = 0.3f
-        flags = WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-            WindowManager.LayoutParams.FLAG_FULLSCREEN or
+        y = (16 * displayMetrics.density).toInt()
+        flags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-            WindowManager.LayoutParams.FLAG_DIM_BEHIND or
             WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
     }
 
@@ -104,26 +101,13 @@ class PopupWindow(
             close()
         }
 
-        @Suppress("DEPRECATION")
-        mView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-            View.SYSTEM_UI_FLAG_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-
         mView.setOnTouchListener { _, event ->
-            if (event.action == MotionEvent.ACTION_DOWN) {
-                val touchY = event.rawY
-                val popupTop = mView.top
-                if (touchY < popupTop) {
+            when (event.action) {
+                MotionEvent.ACTION_OUTSIDE -> {
                     close()
                     true
-                } else {
-                    false
                 }
-            } else {
-                false
+                else -> false
             }
         }
         mWindowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -137,25 +121,28 @@ class PopupWindow(
 
                 updateBatteryStatus(batteryNotification)
 
-                val vid = mView.findViewById<VideoView>(R.id.video)
-                vid.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE)
-                vid.setVideoPath("android.resource://me.kavishdevar.librepods/" + R.raw.connected)
-                vid.resolveAdjustedSize(vid.width, vid.height)
-                vid.start()
-                vid.setOnCompletionListener {
-                    vid.start()
-                }
-
                 try {
                     mWindowManager.addView(mView, mParams)
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    Log.e("PopupWindow", "WindowManager could not attach popup", e)
+                    onCloseCallback()
+                    return
                 }
+
+                val vid = mView.findViewById<VideoView>(R.id.video)
+                vid.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE)
+                vid.setOnPreparedListener { player ->
+                    player.isLooping = true
+                    player.setVolume(0f, 0f)
+                    vid.start()
+                }
+                vid.setVideoPath("android.resource://${context.packageName}/${R.raw.connected}")
 
                 val displayMetrics = mView.context.resources.displayMetrics
                 val screenHeight = displayMetrics.heightPixels
 
-                mView.translationY = screenHeight.toFloat()
+                mView.visibility = View.VISIBLE
+                mView.translationY = maxOf(screenHeight.toFloat(), mView.height.toFloat() + 32f)
                 mView.scaleX = 0.97f
                 mView.scaleY = 0.97f
                 mView.alpha = 0f
@@ -201,10 +188,15 @@ class PopupWindow(
         }
 
         val filter = IntentFilter(AirPodsNotifications.BATTERY_DATA)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.registerReceiver(batteryUpdateReceiver, filter, Context.RECEIVER_EXPORTED)
-        } else {
-            context.registerReceiver(batteryUpdateReceiver, filter)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.registerReceiver(batteryUpdateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                context.registerReceiver(batteryUpdateReceiver, filter)
+            }
+        } catch (e: Exception) {
+            Log.w("PopupWindow", "Unable to subscribe to battery updates", e)
+            batteryUpdateReceiver = null
         }
     }
 
@@ -212,9 +204,10 @@ class PopupWindow(
         batteryUpdateReceiver?.let {
             try {
                 context.unregisterReceiver(it)
-                batteryUpdateReceiver = null
             } catch (e: Exception) {
                 Log.e("PopupWindow", "Error unregistering battery receiver: ${e.message}")
+            } finally {
+                batteryUpdateReceiver = null
             }
         }
     }
@@ -265,6 +258,12 @@ class PopupWindow(
 
             val vid = mView.findViewById<VideoView>(R.id.video)
             vid.stopPlayback()
+
+            if (mView.parent == null) {
+                isClosing = false
+                onCloseCallback()
+                return
+            }
 
             ObjectAnimator.ofPropertyValuesHolder(
                 mView,

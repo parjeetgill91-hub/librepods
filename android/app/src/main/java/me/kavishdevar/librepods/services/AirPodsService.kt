@@ -98,6 +98,7 @@ import me.kavishdevar.librepods.data.AirPodsNotifications
 import me.kavishdevar.librepods.data.Battery
 import me.kavishdevar.librepods.data.BatteryComponent
 import me.kavishdevar.librepods.data.BatteryStatus
+import me.kavishdevar.librepods.data.BatteryHistoryStore
 import me.kavishdevar.librepods.data.Capability
 import me.kavishdevar.librepods.data.CustomEq
 import me.kavishdevar.librepods.data.StemAction
@@ -681,6 +682,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
 //                    Log.d("AirPodsCrossDevice", CrossDevice.isAvailable.toString())
 //                    if (!CrossDevice.isAvailable) {
                     Log.d(TAG, "${config.deviceName} connected")
+                    showPopup(this@AirPodsService, config.deviceName)
                     CoroutineScope(Dispatchers.IO).launch {
                         val bluetoothManager = getSystemService(BluetoothManager::class.java)
                         connectToSocket(bluetoothManager.adapter, device!!)
@@ -1679,22 +1681,61 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
 
 
     var popupShown = false
+    private var lastPopupFallbackAt = 0L
     fun showPopup(service: Service, name: String) {
-        if (!sharedPreferences.getBoolean("show_bottom_sheet_popup", true)) {
-            return
+        if (!sharedPreferences.getBoolean("show_bottom_sheet_popup", true)) return
+        Handler(Looper.getMainLooper()).post {
+            if (popupShown) return@post
+            if (!Settings.canDrawOverlays(service)) {
+                Log.d(TAG, "No overlay permission; posting popup fallback")
+                showPopupPermissionFallback(name)
+                return@post
+            }
+            popupShown = true
+            PopupWindow(service.applicationContext) {
+                popupShown = false
+            }.open(name, batteryNotification)
         }
-        if (!Settings.canDrawOverlays(service)) {
-            Log.d(TAG, "No permission for SYSTEM_ALERT_WINDOW")
-            return
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    private fun showPopupPermissionFallback(name: String) {
+        val now = System.currentTimeMillis()
+        if (now - lastPopupFallbackAt < 5000L) return
+        lastPopupFallbackAt = now
+        try {
+            val manager = getSystemService(NotificationManager::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                manager.createNotificationChannel(
+                    NotificationChannel(
+                        "airpods_popup_fallback",
+                        getString(R.string.popup_notification_channel),
+                        NotificationManager.IMPORTANCE_HIGH
+                    )
+                )
+            }
+            val launchIntent = Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                this,
+                81,
+                launchIntent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            val notification = NotificationCompat.Builder(this, "airpods_popup_fallback")
+                .setSmallIcon(R.drawable.airpods)
+                .setContentTitle(name)
+                .setContentText(getString(R.string.popup_notification_open_settings))
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true)
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .build()
+            manager.notify(4, notification)
+        } catch (e: Exception) {
+            Log.w(TAG, "Unable to show popup fallback notification", e)
         }
-        if (popupShown) {
-            return
-        }
-        popupShown = true
-        val popupWindow = PopupWindow(service.applicationContext) {
-            popupShown = false
-        }
-        popupWindow.open(name, batteryNotification)
     }
 
     var islandOpen = false
@@ -2004,6 +2045,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
     @SuppressLint("MissingPermission")
     @OptIn(ExperimentalMaterial3Api::class)
     fun updateBattery() {
+        BatteryHistoryStore.record(sharedPreferences, batteryNotification.getBattery())
         setBatteryMetadata()
         updateBatteryWidget()
         sendBatteryBroadcast()

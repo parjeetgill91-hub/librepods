@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import me.kavishdevar.librepods.R
+import me.kavishdevar.librepods.data.Capability
 import me.kavishdevar.librepods.presentation.theme.DesignSystem
 import me.kavishdevar.librepods.presentation.theme.LocalDesignSystem
 import kotlin.io.encoding.ExperimentalEncodingApi
@@ -35,6 +36,8 @@ fun AboutCard(
     actualModel: String,
     serialNumbers: List<String>,
     version: String?,
+    capabilities: Set<Capability>,
+    isConnected: Boolean,
     navigateToVersion: () -> Unit
 ) {
     val serialNumbers = when (LocalDesignSystem.current) {
@@ -74,6 +77,36 @@ fun AboutCard(
             name = stringResource(R.string.version),
             description = version,
             onClick = navigateToVersion,
+        )
+    }
+
+    val supportedFeatures = buildList {
+        if (Capability.LISTENING_MODE in capabilities) add("Noise control")
+        if (Capability.STEM_CONFIG in capabilities) add("Stem press controls")
+        if (Capability.SWIPE_FOR_VOLUME in capabilities) add("Stem volume swipe")
+        if (Capability.HEAD_GESTURES in capabilities) add("Head gestures")
+        if (Capability.CONVERSATION_AWARENESS in capabilities) add("Conversation Awareness")
+        if (Capability.ADAPTIVE_AUDIO in capabilities) add("Adaptive Audio")
+        if (Capability.ADAPTIVE_VOLUME in capabilities) add("Adaptive Volume")
+        if (Capability.SLEEP_DETECTION in capabilities) add("Sleep detection")
+        if (Capability.HEARING_AID in capabilities) add("Hearing Aid controls")
+        if (Capability.HRM in capabilities) add("Heart rate sensor")
+    }
+    StyledList(
+        title = stringResource(R.string.device_compatibility),
+        description = stringResource(R.string.device_compatibility_description)
+    ) {
+        StyledListItem(
+            name = stringResource(R.string.connection_status),
+            description = stringResource(
+                if (isConnected) R.string.airpods_connection_ready
+                else R.string.airpods_connection_not_ready
+            )
+        )
+        StyledListItem(
+            name = stringResource(R.string.model_features),
+            description = supportedFeatures.ifEmpty { listOf(stringResource(R.string.no_model_features_detected)) }
+                .joinToString(" · ")
         )
     }
 }

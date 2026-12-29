@@ -49,6 +49,8 @@ import me.kavishdevar.librepods.data.AirPodsNotifications
 import me.kavishdevar.librepods.data.Battery
 import me.kavishdevar.librepods.data.BatteryComponent
 import me.kavishdevar.librepods.data.BatteryStatus
+import me.kavishdevar.librepods.data.BatteryHistoryEntry
+import me.kavishdevar.librepods.data.BatteryHistoryStore
 import me.kavishdevar.librepods.data.Capability
 import me.kavishdevar.librepods.data.ControlCommandRepository
 import me.kavishdevar.librepods.data.CustomEq
@@ -69,6 +71,7 @@ data class AirPodsUiState(
     val offListeningMode: Boolean = true,
 
     val battery: List<Battery> = emptyList(),
+    val batteryHistory: List<BatteryHistoryEntry> = emptyList(),
     val ancMode: Int = 3,
 
     val modelName: String = "",
@@ -215,6 +218,7 @@ class AirPodsViewModel(
         loadSharedPreferences()
         observeAACP()
         loadCurrentStatus()
+        _uiState.update { it.copy(batteryHistory = BatteryHistoryStore.read(sharedPreferences)) }
         loadEq()
         loadATT()
         observeATT()
@@ -344,7 +348,10 @@ class AirPodsViewModel(
 
                     AirPodsNotifications.BATTERY_DATA -> {
                         _uiState.update {
-                            it.copy(battery = service.getBattery())
+                            it.copy(
+                                battery = service.getBattery(),
+                                batteryHistory = BatteryHistoryStore.read(sharedPreferences)
+                            )
                         }
                     }
 

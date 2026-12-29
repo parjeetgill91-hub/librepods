@@ -113,6 +113,7 @@ import me.kavishdevar.librepods.presentation.MaterialIcons
 import me.kavishdevar.librepods.presentation.components.AboutCard
 import me.kavishdevar.librepods.presentation.components.AudioSettings
 import me.kavishdevar.librepods.presentation.components.BatteryView
+import me.kavishdevar.librepods.presentation.components.BatteryHistoryCard
 import me.kavishdevar.librepods.presentation.components.CallControlSettings
 import me.kavishdevar.librepods.presentation.components.ConnectionSettings
 import me.kavishdevar.librepods.presentation.components.HearingHealthSettings
@@ -358,6 +359,10 @@ fun AirPodsSettingsScreen(
                 }
             }
             item(key = "spacer_battery") { Spacer(modifier = Modifier.height(24.dp)) }
+            item(key = "battery_history") {
+                BatteryHistoryCard(state.batteryHistory)
+            }
+            item(key = "spacer_battery_history") { Spacer(modifier = Modifier.height(24.dp)) }
 
             val hasHearingAidCapability =
                 state.instance?.model?.capabilities?.contains(Capability.HEARING_AID) == true
@@ -602,6 +607,8 @@ fun AirPodsSettingsScreen(
                     actualModel = state.actualModel,
                     serialNumbers = state.serialNumbers,
                     version = state.version3,
+                    capabilities = state.capabilities,
+                    isConnected = state.isLocallyConnected,
                     navigateToVersion = navigateToVersion
                 )
             }
