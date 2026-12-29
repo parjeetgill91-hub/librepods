@@ -24,6 +24,7 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
+import android.content.res.ColorStateList
 import android.content.Intent
 import android.util.Log
 import android.widget.RemoteViews
@@ -39,6 +40,28 @@ class NoiseControlWidget : AppWidgetProvider() {
         appWidgetIds: IntArray
     ) {
         val views = RemoteViews(context.packageName, R.layout.listening_mode_widget)
+
+        // Reuse the app's saved accent color; no extra widget settings or dependencies.
+        val accentColors = intArrayOf(
+            0xFF0088FF.toInt(),
+            0xFF30A46C.toInt(),
+            0xFFFF375F.toInt(),
+            0xFFFF9500.toInt(),
+            0xFFAF52DE.toInt(),
+            0xFF00A6A6.toInt()
+        )
+        val accentIndex = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+            .getInt("accent_color_index", 0)
+            .coerceIn(accentColors.indices)
+        val accentTint = ColorStateList.valueOf(accentColors[accentIndex])
+        listOf(
+            R.id.widget_off_button,
+            R.id.widget_transparency_button,
+            R.id.widget_adaptive_button,
+            R.id.widget_anc_button
+        ).forEach { viewId ->
+            views.setColorStateList(viewId, "setBackgroundTintList", accentTint)
+        }
 
         val offIntent = Intent(context, NoiseControlWidget::class.java).apply {
             action = "ACTION_SET_ANC_MODE"
