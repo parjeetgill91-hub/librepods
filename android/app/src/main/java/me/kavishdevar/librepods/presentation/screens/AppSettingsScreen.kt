@@ -209,10 +209,10 @@ fun AppSettingsScreen(
             item { _, _ ->
                 val colorNames = listOf(
                     R.string.accent_blue,
-                    R.string.accent_violet,
+                    R.string.accent_green,
                     R.string.accent_pink,
                     R.string.accent_orange,
-                    R.string.accent_green,
+                    R.string.accent_violet,
                     R.string.accent_teal
                 )
                 Row(

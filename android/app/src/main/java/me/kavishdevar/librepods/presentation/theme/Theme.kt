@@ -59,14 +59,7 @@ private val AppleLightColorScheme = lightColorScheme(
     onPrimary = Color(0xFFFFFFFF)
 )
 
-val LibrePodsAccentColors = listOf(
-    Color(0xFF007AFF),
-    Color(0xFF6E55CF),
-    Color(0xFFC43668),
-    Color(0xFFC35416),
-    Color(0xFF25834A),
-    Color(0xFF007C91)
-)
+val LibrePodsAccentColors = AccentColors
 
 @Composable
 fun LibrePodsTheme(
@@ -88,15 +81,6 @@ fun LibrePodsTheme(
         primary = accentColor,
         secondaryContainer = accentColor.copy(alpha = 0.18f),
         onSecondaryContainer = accentColor
-    )
-
-    val accent = AccentColors.getOrElse(accentColorIndex) { AccentColors.first() }
-    val customizedColorScheme = colorScheme.copy(
-        primary = accent,
-        onPrimary = Color.White,
-        secondary = accent,
-        tertiary = accent,
-        onSecondary = Color.White
     )
 
     CompositionLocalProvider(
